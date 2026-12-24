@@ -15,9 +15,14 @@ A new flutter plugin project.
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*'
   s.dependency 'FlutterMacOS'
-  s.dependency 'libserialport'
+  # libserialport is compiled from the copy in third_party, not downloaded.
+  s.frameworks = 'IOKit', 'CoreFoundation'
 
   s.platform = :osx, '10.11'
-  s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
+  s.pod_target_xcconfig = {
+    'DEFINES_MODULE' => 'YES',
+    'GCC_PREPROCESSOR_DEFINITIONS' => '$(inherited) LIBSERIALPORT_ATBUILD=1',
+    'HEADER_SEARCH_PATHS' => '$(inherited) "${PODS_TARGET_SRCROOT}/libserialport" "${PODS_TARGET_SRCROOT}/../third_party/libserialport"'
+  }
   s.swift_version = '5.0'
 end
