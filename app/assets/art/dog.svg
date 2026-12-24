@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs>
+  <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a6b"/><stop offset=".5" stop-color="#e11d2e"/><stop offset="1" stop-color="#8f0f1c"/></linearGradient>
+  <linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9f4ff"/><stop offset=".45" stop-color="#4f7fc4"/><stop offset="1" stop-color="#0b1f44"/></linearGradient>
+  <linearGradient id="gWhite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#e6ebf7"/><stop offset="1" stop-color="#aeb9d6"/></linearGradient>
+  <linearGradient id="gNavy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46598f"/><stop offset="1" stop-color="#0b1636"/></linearGradient>
+  <linearGradient id="gSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b95ad"/><stop offset=".35" stop-color="#ffffff"/><stop offset="1" stop-color="#6b7590"/></linearGradient>
+  <radialGradient id="gBulb" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffef0"/><stop offset=".55" stop-color="#ffd94d"/><stop offset="1" stop-color="#f09a12"/></radialGradient>
+  <radialGradient id="gTire" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#3a4056"/><stop offset="1" stop-color="#0d1020"/></radialGradient>
+</defs>
+  <ellipse cx="48" cy="89" rx="34" ry="4.5" fill="#0b1f44" opacity=".16"/>
+  <path d="M48 16V7" stroke="#46598f" stroke-width="3"/><circle cx="48" cy="7" r="4.5" fill="url(#gRed)"/>
+  <rect x="7" y="24" width="20" height="42" rx="10" fill="url(#gNavy)" transform="rotate(14 17 45)"/><rect x="69" y="24" width="20" height="42" rx="10" fill="url(#gNavy)" transform="rotate(-14 79 45)"/>
+  <rect x="17" y="15" width="62" height="70" rx="30" fill="url(#gWhite)"/>
+  <rect x="22" y="31" width="52" height="27" rx="13.5" fill="url(#gNavy)"/>
+  <rect x="31" y="37" width="11" height="14" rx="5" fill="#52e0f2"/><rect x="54" y="37" width="11" height="14" rx="5" fill="#52e0f2"/>
+  <ellipse cx="48" cy="65" rx="8" ry="6" fill="url(#gNavy)"/><ellipse cx="46" cy="63" rx="2.5" ry="1.5" fill="#fff" opacity=".6"/>
+  <path d="M40 75q8 6 16 0" stroke="#46598f" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ZanGo — ZAN Tech (Preview)</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Commissioner:wght@500;600&family=Source+Code+Pro:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<style>
+:root{--surface:#F7F8FA;--navy:#0B1F44;--white:#fff;--low:#F0F1F3;--muted:#44464E;--pc:#D9E2FF;--red:#E11D2E;--redc:#FFEDEB;--onredc:#68000C;--cobalt:#2342C6;--cobaltc:#DEE1FF;--emerald:#006C49;--emeraldc:#BEFFDB;--onemc:#002113;--warnc:#FFEDE4;--onwarn:#4D260A;--line:#C5C6CF;--soft:#c5c6cf66}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Commissioner,system-ui,sans-serif;font-weight:500;font-size:14px;line-height:20px;background:var(--surface);color:var(--navy);min-height:100vh}
+h1,h2,h3,button,.head{font-family:Nunito,system-ui,sans-serif;font-weight:800}
+button{color:inherit;border:0;background:none;cursor:pointer;font-size:14px;transition:transform .1s ease-out}
+button:active{transform:scale(.95)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+input{font:600 14px 'Source Code Pro',monospace;color:var(--navy);border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;min-width:0}
+.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1;overflow:hidden;white-space:nowrap;vertical-align:middle;font-size:22px;flex:none}
+.fill{font-variation-settings:'FILL' 1}
+[hidden]{display:none!important}
+
+.app{max-width:430px;margin:0 auto;padding-bottom:88px}
+header{position:sticky;top:0;z-index:20;background:#F7F8FAf2;padding:16px 20px 8px;display:flex;align-items:center;gap:8px}
+.title{margin-right:auto;font-size:20px;line-height:26px;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.title small{display:block;font:600 12px/14px Commissioner,sans-serif;color:var(--muted)}
+.mark{width:40px;height:40px;border-radius:12px;background:var(--navy);display:flex;align-items:center;justify-content:center}
+.round{width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--line);box-shadow:0 1px 3px #0b1f4418;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;padding:8px 14px;border-radius:999px;background:var(--cobalt);color:#fff;font-size:12px;box-shadow:0 1px 3px #0b1f4422;white-space:nowrap}
+.pill.on{background:var(--emeraldc);color:var(--onemc)}
+.app:not([data-screen=hub]) .pill b{display:none}
+.app:not([data-screen=hub]) .pill{padding:8px}
+@media(min-width:420px){.app:not([data-screen=voice]) .pill b{display:inline}.app:not([data-screen=hub]):not([data-screen=voice]) .pill{padding:8px 12px}}
+
+main{padding:8px 20px 0}
+.title{min-width:0}
+@media(max-width:400px){header{padding-left:14px;padding-right:14px;gap:6px}.title{font-size:18px}}
+.screen{display:none;flex-direction:column;gap:16px}
+.screen.active{display:flex;animation:enter .25s cubic-bezier(.2,0,0,1)}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+.card{background:#fff;border:1px solid var(--soft);border-radius:24px;padding:16px;box-shadow:0 1px 3px #0b1f4414}
+.dark{background:var(--navy);color:#fff;border-color:var(--navy)}
+.h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.h h2{font-size:16px}
+.h>span:not([class]){font:700 12px Nunito,sans-serif;color:var(--muted)}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+.welcome{display:flex;align-items:center;gap:16px}
+.welcome img{width:96px;height:96px;object-fit:contain;border-radius:16px;background:var(--low);cursor:pointer}
+.welcome h1{font-size:18px;line-height:24px}
+.welcome p{color:var(--muted)}
+.dev{display:flex;align-items:center;gap:16px;text-align:left;width:100%}
+.thumb{width:80px;height:80px;border-radius:16px;flex:none;display:flex;align-items:center;justify-content:center;object-fit:cover}
+.thumb .material-symbols-outlined{font-size:44px}
+.dev div{flex:1;min-width:0}.dev h3{font-size:20px;line-height:26px}.dev p{color:var(--muted)}
+.status{font:600 12px Nunito,sans-serif;color:var(--emerald);display:flex;align-items:center;gap:6px}
+.status:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.go{width:40px;height:40px;border-radius:50%;background:var(--low);display:flex;align-items:center;justify-content:center;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:48px;padding:8px 16px;border-radius:999px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 3px #0b1f4414}
+.chip.danger{background:var(--redc);color:var(--onredc);border-color:#e11d2e4d}
+
+/* car */
+.badge{font:600 12px 'Source Code Pro',monospace;background:#ffffff26;border-radius:999px;padding:4px 10px}
+.arena{height:140px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:16px;position:relative}
+.road{position:absolute;inset:-60px;background-image:linear-gradient(#ffffff12 2px,transparent 2px),linear-gradient(90deg,#ffffff12 2px,transparent 2px);background-size:32px 32px}
+#car-svg{position:relative;transition:transform .15s;overflow:visible}
+.beam,.tail,.haz{opacity:0}.lf .beam{opacity:.85}.lb .tail{opacity:1}.hz .haz{animation:blink .6s steps(1) infinite}
+@keyframes blink{50%{opacity:1}}
+.deck{display:grid;grid-template-columns:6fr 3fr 3fr;gap:8px;padding:12px}
+.zone{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.zone>small{font:600 12px Nunito,sans-serif;color:var(--muted)}
+.zone.mid{border-left:1px solid var(--soft);border-right:1px solid var(--soft);padding:0 4px}
+.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%;margin:auto 0;touch-action:none}
+.key{height:56px;border-radius:12px;background:var(--cobalt);color:#fff;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 1px 3px #0b1f4430}
+.key .material-symbols-outlined{font-size:28px}
+.key.diag{background:var(--cobaltc);color:var(--cobalt);box-shadow:none}
+.key.hub{background:var(--low);color:var(--muted);box-shadow:none}
+.press{transform:scale(.93);filter:brightness(1.25)}
+.stack{display:flex;flex-direction:column;gap:4px;width:100%;flex:1;justify-content:center}
+.opt{min-height:48px;width:100%;border-radius:12px;background:var(--low);font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.opt.sel{background:var(--navy);color:#fff}
+.opt.on{background:var(--warnc);color:var(--onwarn)}
+.stop{background:var(--red);color:#fff;border-radius:16px;box-shadow:0 4px 8px #e11d2e40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.deck .stop{width:100%;min-height:56px}
+.extras{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+/* dog */
+.pose .h{margin:0}.pose h2{font-size:18px}.pose p{font:600 12px 'Source Code Pro',monospace;color:var(--emeraldc);text-align:right}
+.stage{display:block;width:100%;max-height:260px;overflow:visible}
+#dog-all,.leg,.head,.tail{transition:transform .3s}
+.notes{opacity:0}.a-dance .notes,.a-moon .notes{opacity:1;animation:notes 1s ease-in-out infinite}
+@keyframes notes{50%{transform:translateY(-10px);opacity:.4}}
+.a-walk .near.front,.a-walk .far.back{animation:step .6s ease-in-out infinite}
+.a-walk .near.back,.a-walk .far.front{animation:step .6s ease-in-out infinite;animation-delay:-.3s}
+.a-walk #dog-all{animation:bob .3s ease-in-out infinite}.a-walk .tail{animation:wag .6s infinite}
+@keyframes step{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-24deg)}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes wag{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(20deg)}}
+.a-dance #dog-all{transform-origin:120px 130px;animation:groove .9s ease-in-out infinite}
+.a-dance .near.front,.a-dance .far.back{animation:kick .45s ease-in-out infinite alternate}
+.a-dance .near.back,.a-dance .far.front{animation:kick .45s ease-in-out infinite alternate-reverse}
+.a-dance .head{animation:nod .45s ease-in-out infinite alternate}.a-dance .tail{animation:wag .25s infinite}
+@keyframes groove{0%,50%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-18px) rotate(-10deg)}75%{transform:translateY(-18px) rotate(10deg)}}
+@keyframes kick{from{transform:rotate(-38deg)}to{transform:rotate(38deg)}}
+@keyframes nod{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+.a-wave #dog-all{transform-origin:80px 164px;transform:rotate(-8deg)}
+.a-wave .near.front{animation:hello .5s ease-in-out infinite}.a-wave .tail{animation:wag .35s infinite}
+@keyframes hello{0%,100%{transform:rotate(-80deg)}50%{transform:rotate(-125deg)}}
+.a-sit #dog-all{transform-origin:154px 164px;transform:rotate(-24deg)}
+.a-sit .back{transform:rotate(-72deg)}.a-sit .front{transform:rotate(24deg)}.a-sit .head{transform:rotate(18deg)}.a-sit .tail{animation:wag .5s infinite}
+.a-crouch #dog-all{transform:translateY(17px)}.a-crouch .front{transform:rotate(-50deg)}.a-crouch .back{transform:rotate(50deg)}
+.a-bow #dog-all{transform-origin:82px 164px;transform:rotate(15deg)}
+.a-bow .front{transform:rotate(-72deg)}.a-bow .back{transform:rotate(-15deg)}.a-bow .head{transform:rotate(-16deg)}.a-bow .tail{animation:wag .3s infinite}
+.a-spin #dog-all{transform-origin:130px 120px;animation:spin .9s linear infinite}
+@keyframes spin{0%{transform:scaleX(1)}25%{transform:scaleX(.08)}50%{transform:scaleX(-1)}75%{transform:scaleX(-.08)}100%{transform:scaleX(1)}}
+.a-bounce #dog-all{animation:hop .5s cubic-bezier(.3,0,.5,1) infinite alternate}
+.a-bounce .front{animation:tuckF .5s infinite alternate}.a-bounce .back{animation:tuckB .5s infinite alternate}.a-bounce .tail{animation:wag .25s infinite}
+@keyframes hop{to{transform:translateY(-32px)}}@keyframes tuckF{to{transform:rotate(-35deg)}}@keyframes tuckB{to{transform:rotate(35deg)}}
+.a-moon #dog-all{animation:slide 2s ease-in-out infinite}
+.a-moon .near{animation:step .5s linear infinite reverse}.a-moon .far{animation:step .5s linear infinite}
+@keyframes slide{25%{transform:translateX(-24px)}75%{transform:translateX(24px)}}
+.walkpad{max-width:216px;margin:0 auto}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--low);padding:4px;border-radius:16px}
+.seg button{min-height:48px;border-radius:12px;color:var(--muted)}
+.seg button.sel{background:#fff;color:var(--navy);box-shadow:0 1px 3px #0b1f4422}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tile{min-height:96px;border-radius:16px;background:#fff;border:1px solid var(--soft);box-shadow:0 1px 3px #0b1f4414;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:16px;position:relative}
+.tile .material-symbols-outlined{font-size:32px;color:var(--cobalt)}
+.tile.stop{background:var(--red);border:0}.tile.stop .material-symbols-outlined{color:#fff}
+.tag{position:absolute;top:6px;right:8px;font:600 10px Nunito,sans-serif;color:var(--red)}
+.ghost{min-height:48px;border-radius:999px;border:1px dashed var(--line);width:100%;display:flex;align-items:center;justify-content:center;gap:6px}
+.note{font-size:12px;color:var(--muted)}
+
+/* voice */
+.voicebox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding:32px 16px}
+.ring{width:160px;height:160px;border-radius:50%;background:var(--redc);display:flex;align-items:center;justify-content:center;transition:transform .25s}
+.orb{width:128px;height:128px;border-radius:50%;background:var(--red);color:#fff;box-shadow:0 8px 16px #e11d2e40}
+.orb .material-symbols-outlined{font-size:44px}
+.listening .ring{transform:scale(1.08)}
+.wave{height:24px;display:flex;align-items:center;gap:6px;opacity:.4}
+.listening .wave{opacity:1}
+.wave i{width:6px;height:22px;border-radius:9px;background:var(--red);animation:wp .9s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}.wave i:nth-child(5){animation-delay:.2s}
+@keyframes wp{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+.voicebox h2{font-size:20px;line-height:26px}.voicebox p{color:var(--muted)}
+.home3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.appl{min-height:104px;border-radius:16px;background:#fff;border:1px solid var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.appl .material-symbols-outlined{font-size:36px;color:var(--muted)}
+.appl small{font:600 12px Nunito,sans-serif;color:var(--muted)}
+.appl.on{background:var(--warnc);border-color:#f0c4a8}.appl.on .material-symbols-outlined{color:var(--red);font-variation-settings:'FILL' 1}
+
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--soft)}
+nav div{max-width:430px;margin:0 auto;padding:8px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+nav button{min-height:48px;border-radius:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;line-height:14px}
+nav button.sel{background:var(--navy);color:#fff}
+nav button.sel .material-symbols-outlined{font-variation-settings:'FILL' 1}
+
+.modal{position:fixed;inset:0;background:#0b1f4480;display:none;align-items:flex-end;justify-content:center;z-index:40}
+.modal.show{display:flex}
+.sheet{background:var(--surface);width:min(430px,100%);max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 20px 24px;display:flex;flex-direction:column;gap:12px;animation:enter .25s}
+@media(min-width:600px){.modal{align-items:center}.sheet{border-radius:24px}}
+.sheet>.h{margin:0}.sheet>.h h2{font-size:20px}
+.row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--soft);border-radius:16px;padding:12px;min-height:56px;text-align:left;width:100%}
+.row>span.grow{flex:1}
+.row input{width:80px;text-align:center}
+.row input.wide{width:170px;text-align:left}
+.big{min-height:88px}.big .material-symbols-outlined{font-size:36px;color:var(--cobalt)}.big h3{font-size:18px}.big p{color:var(--muted);font-size:12px}
+.primary{min-height:48px;border-radius:999px;background:var(--navy);color:#fff;width:100%;flex:none}
+.secondary{min-height:48px;border-radius:999px;background:#fff;border:1px solid var(--line);width:100%;flex:none}
+.spinner{width:40px;height:40px;border-radius:50%;border:4px solid var(--pc);border-top-color:var(--cobalt);animation:turn .8s linear infinite;margin:16px auto}
+@keyframes turn{to{transform:rotate(360deg)}}
+.center{text-align:center;color:var(--muted)}
+details summary{cursor:pointer;color:var(--muted);font:700 12px Nunito,sans-serif;padding:6px 0}
+
+.term{background:var(--navy);border-radius:12px;padding:8px 10px;flex:1;min-height:0;overflow:auto;font:600 12px/18px 'Source Code Pro',monospace;color:#fff}
+.term div{display:flex;gap:8px}
+.term time{color:#8b9ac4}
+.term b{width:26px;flex:none}
+.tx b{color:#8fb0ff}.rx b,.rx em{color:var(--emeraldc)}.sys{color:#ffc9a8}
+.term em{font-style:normal;word-break:break-all}
+.term i{font-style:normal;color:#8b9ac4;margin-left:auto;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.send{display:flex;gap:8px}.send input{flex:1;padding:8px 10px}.send button{border-radius:12px;background:var(--cobalt);color:#fff;padding:0 18px}
+
+#toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:999px;padding:8px 18px;font:700 13px Nunito,sans-serif;opacity:0;pointer-events:none;transition:.25s;z-index:50;width:max-content;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+
+/* app tiles */
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.app-tile{background:#fff;border:1px solid var(--soft);border-radius:24px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 1px 3px #0b1f4414}
+.app-tile .art{width:min(96px,70%);height:auto;aspect-ratio:1}
+.app-tile h3{font-size:16px}.app-tile p{font-size:12px;color:var(--muted)}
+.app-tile.soon{background:transparent;border-style:dashed;box-shadow:none;color:var(--muted)}
+.welcome img{width:clamp(72px,22vw,120px);height:clamp(72px,22vw,120px)}
+nav button .art{width:30px;height:30px}
+nav button.sel{background:var(--pc);color:var(--navy)}
+nav div{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+.round.sel{background:var(--navy);color:#fff}
+
+/* serial monitor dock: bottom strip on phones, side panel on wide screens */
+#dock{display:none;position:fixed;left:0;right:0;bottom:var(--nav);z-index:25;height:150px;background:#fff;border-top:1px solid var(--line);padding:6px 10px 8px;flex-direction:column;gap:6px;box-shadow:0 -4px 12px #0b1f4414}
+#dock.tall{height:55vh}#dock:not(.tall) .send{display:none}
+.mon #dock{display:flex}
+.dhead{display:flex;align-items:center;gap:6px}.dhead h2{font-size:13px;margin-right:auto}
+.dhead button{width:32px;height:28px;border-radius:8px;background:var(--low)}
+.dhead .material-symbols-outlined{font-size:18px}
+:root{--nav:68px}
+.app{padding-bottom:calc(var(--nav) + 20px)}
+.mon .app{padding-bottom:calc(var(--nav) + 165px)}
+nav div{height:var(--nav);padding:6px 8px}
+
+@media(max-width:699px){
+  .mon #dock:not(.tall){height:112px}
+  .mon .app{padding-bottom:calc(var(--nav) + 128px)}
+  .mon .stage{max-height:150px}
+}
+@media(hover:none){#car .note{display:none}}
+@media(max-width:340px){main{padding-left:10px;padding-right:10px}.title{font-size:16px}.round,.pill{width:38px;height:38px;min-width:38px;min-height:38px}.deck{padding:8px;gap:4px}.key{height:46px}.opt{font-size:11px}.extras .opt{font-size:10px}}
+
+/* tablets and up: two columns */
+@media(min-width:700px){
+  .app{max-width:960px}
+  .screen.active{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  #hub.active{grid-template-columns:minmax(0,1fr)}
+  .apps{grid-template-columns:repeat(4,1fr)}
+  .arena{height:300px}
+  .stage{max-height:340px}
+  nav div{max-width:560px}
+}
+@media(min-width:1000px){
+  :root{--nav:72px}
+  body.mon{padding-right:320px}
+  .mon nav{right:320px}
+  #dock,#dock.tall{left:auto;top:0;bottom:0;width:320px;height:auto;border-top:0;border-left:1px solid var(--line);padding:14px}
+  #dock:not(.tall) .send{display:flex}
+  #tall{display:none}
+  .mon .app{padding-bottom:calc(var(--nav) + 20px)}
+  .dhead h2{font-size:16px}
+}
+
+/* phone held sideways: nav moves to the left, controls stay on one screen */
+@media(orientation:landscape) and (max-height:520px){
+  :root{--nav:0px}
+  body{padding-left:72px}
+  nav{top:0;bottom:0;right:auto;width:72px;border-top:0;border-right:1px solid var(--soft)}
+  .mon nav{right:auto}
+  nav div{grid-auto-flow:row;height:100%;align-content:center;grid-auto-rows:60px;padding:4px}
+  header{padding-top:6px;padding-bottom:4px}
+  main{padding-top:4px}
+  .screen.active{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:start}
+  #hub.active{grid-template-columns:minmax(0,1fr)}
+  .welcome{display:none}
+  .arena{height:calc(100vh - 140px)}
+  .stage{max-height:calc(100vh - 120px)}
+  .key{height:clamp(40px,13vh,56px)}
+  body.mon{padding-right:240px}
+  #dock,#dock.tall{left:auto;top:0;bottom:0;width:240px;height:auto;padding:8px;border-left:1px solid var(--line)}
+  #tall{display:none}
+  .mon .app{padding-bottom:20px}
+  #dog.active{grid-template-columns:minmax(0,1fr)}
+  #dog .col:first-child{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}
+  #dog .col:first-child>div:last-child{grid-column:1/-1}
+  #dog .walkpad .key{height:clamp(40px,13vh,56px)}
+  .mon .term time,.mon #speedOut{display:none}
+}
+
+/* ---------- game controller ---------- */
+.stick{--size:180px;position:relative;width:var(--size);height:var(--size);flex:none;margin:0 auto;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+  background:radial-gradient(circle,#dbe3ff 0 36%,#fff 37% 68%,#eef1fb 69%);border:2px solid #c9d2f0;box-shadow:0 8px 20px #0b1f4422,inset 0 0 0 6px #fff}
+.stick.held{cursor:grabbing}
+.knob{position:absolute;left:50%;top:50%;width:44%;height:44%;border-radius:50%;transform:translate(-50%,-50%);transition:transform .12s;pointer-events:none;
+  background:radial-gradient(circle at 38% 30%,#7f9bff,#2342c6 55%,#14237a);box-shadow:0 8px 14px #14237a66,inset 0 -4px 8px #0b1f4466}
+.knob:after{content:"";position:absolute;inset:26%;border-radius:50%;border:3px solid #ffffff55}
+.stick.held .knob{transition:none;filter:brightness(1.15)}
+.ar{position:absolute;color:var(--cobalt);pointer-events:none;line-height:1}.ar .material-symbols-outlined{font-size:30px}
+.ar.n{left:50%;top:4px;transform:translateX(-50%)}.ar.s{left:50%;bottom:4px;transform:translateX(-50%)}
+.ar.w{top:50%;left:4px;transform:translateY(-50%)}.ar.e{top:50%;right:4px;transform:translateY(-50%)}
+.dt{position:absolute;width:6px;height:6px;border-radius:50%;background:#8fa0dd;pointer-events:none}
+.dt.a{left:17%;top:17%}.dt.b{right:17%;top:17%}.dt.c{left:17%;bottom:17%}.dt.d{right:17%;bottom:17%}
+
+:root{--dockh:0px}
+.app[data-screen=car]{padding-bottom:var(--nav)}
+.app[data-screen=car] main{padding-top:4px}
+#car.active{display:flex;flex-direction:column;align-items:stretch;gap:10px;height:calc(100vh - var(--nav) - var(--dockh) - 80px);height:calc(100dvh - var(--nav) - var(--dockh) - 80px);min-height:360px}
+.arena-card{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 12px}
+.arena-card .h{margin:0}
+.arena-card .arena{flex:1;min-height:0;height:auto}
+#car-svg{height:min(112px,100%);width:auto}
+.controller{display:flex;flex-direction:column;gap:10px}
+.seg.speed button{min-height:40px}.seg.speed button.sel{background:var(--navy);color:#fff}
+.actions{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.act{min-height:54px;border-radius:16px;background:#fff;border:1px solid var(--soft);box-shadow:0 1px 3px #0b1f4418;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:14px;touch-action:none;user-select:none;-webkit-user-select:none}
+.act.on{background:var(--warnc);color:var(--onwarn);border-color:#f0c4a8}
+.padrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.padrow .stick{--size:min(56vw,230px,27vh)}
+.side{width:62px;height:62px;border-radius:50%;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:13px;background:var(--low);color:var(--muted)}
+.side.stop{background:var(--red);color:#fff;gap:0}
+#car.lefty .padrow{flex-direction:row-reverse}
+
+@media(max-width:699px){.mon{--dockh:112px}.mon #car.active{gap:6px;min-height:340px}.mon .controller{gap:6px}.mon .act{min-height:46px}.mon .seg.speed button{min-height:34px}.mon .padrow .stick{--size:min(50vw,200px,24vh)}.mon .arena-card{padding:6px 10px}}
+@media(min-width:700px) and (max-width:999px){.mon{--dockh:150px}}
+@media(min-width:700px){
+  #car.active{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .controller{justify-content:flex-end;min-height:0}
+  .padrow .stick{--size:min(250px,34vh,26vw)}
+}
+/* phone held sideways: a real gamepad, stick under one thumb and STOP under the other */
+@media(orientation:landscape) and (max-height:520px){
+  :root,.mon{--dockh:0px}
+  #car.active{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"stick arena stop" "stick speed stop" "stick acts hand";gap:8px 12px;height:calc(100dvh - 62px);min-height:250px;align-items:center}
+  .controller,.padrow{display:contents}
+  .arena-card{grid-area:arena;align-self:stretch}.seg.speed{grid-area:speed}.actions{grid-area:acts}
+  .padrow .stick{grid-area:stick;align-self:end;--size:min(48vh,210px)}
+  #carStop{grid-area:stop;align-self:end;justify-self:center;width:76px;height:76px}#handBtn{grid-area:hand;justify-self:center;width:52px;height:52px}
+  .act{min-height:42px}.seg.speed button{min-height:32px}
+  #car.lefty.active{grid-template-areas:"stop arena stick" "stop speed stick" "hand acts stick"}
+  .mon #car.active .padrow .stick{--size:min(40vh,150px)}
+  .mon #car.active{gap:6px}.mon .act{font-size:0}
+  .stick{--size:min(44vh,160px)}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a6b"/><stop offset=".5" stop-color="#e11d2e"/><stop offset="1" stop-color="#8f0f1c"/></linearGradient>
+  <linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9f4ff"/><stop offset=".45" stop-color="#4f7fc4"/><stop offset="1" stop-color="#0b1f44"/></linearGradient>
+  <linearGradient id="gWhite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#e6ebf7"/><stop offset="1" stop-color="#aeb9d6"/></linearGradient>
+  <linearGradient id="gNavy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46598f"/><stop offset="1" stop-color="#0b1636"/></linearGradient>
+  <linearGradient id="gSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b95ad"/><stop offset=".35" stop-color="#ffffff"/><stop offset="1" stop-color="#6b7590"/></linearGradient>
+  <radialGradient id="gBulb" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffef0"/><stop offset=".55" stop-color="#ffd94d"/><stop offset="1" stop-color="#f09a12"/></radialGradient>
+  <radialGradient id="gTire" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#3a4056"/><stop offset="1" stop-color="#0d1020"/></radialGradient>
+</defs>
+<symbol id="art-car" viewBox="0 0 96 96">
+  <ellipse cx="48" cy="76" rx="44" ry="5" fill="#0b1f44" opacity=".16"/>
+  <path d="M4 62q0-14 14-17l9-2 11-14q3-4 9-4h14q7 0 12 5l11 13q9 3 9 13v7q0 4-4 4H8q-4 0-4-5z" fill="url(#gRed)"/>
+  <path d="M33 43l9-11q2-2 5-2h6v13zM58 30h2q5 0 8 4l8 9H58z" fill="url(#gGlass)"/>
+  <path d="M10 52q18-6 40-6t36 4" stroke="#fff" stroke-width="2.5" fill="none" opacity=".45" stroke-linecap="round"/>
+  <path d="M84 53h7q2 3 1 7h-8z" fill="#fff3b0"/><path d="M5 55h6v7H4z" fill="#ffb4a8"/>
+  <g><circle cx="25" cy="66" r="11.5" fill="url(#gTire)"/><circle cx="25" cy="66" r="5.5" fill="url(#gSteel)"/><circle cx="72" cy="66" r="11.5" fill="url(#gTire)"/><circle cx="72" cy="66" r="5.5" fill="url(#gSteel)"/></g>
+</symbol>
+<symbol id="art-dog" viewBox="0 0 96 96">
+  <ellipse cx="48" cy="89" rx="34" ry="4.5" fill="#0b1f44" opacity=".16"/>
+  <path d="M48 16V7" stroke="#46598f" stroke-width="3"/><circle cx="48" cy="7" r="4.5" fill="url(#gRed)"/>
+  <rect x="7" y="24" width="20" height="42" rx="10" fill="url(#gNavy)" transform="rotate(14 17 45)"/><rect x="69" y="24" width="20" height="42" rx="10" fill="url(#gNavy)" transform="rotate(-14 79 45)"/>
+  <rect x="17" y="15" width="62" height="70" rx="30" fill="url(#gWhite)"/>
+  <rect x="22" y="31" width="52" height="27" rx="13.5" fill="url(#gNavy)"/>
+  <rect x="31" y="37" width="11" height="14" rx="5" fill="#52e0f2"/><rect x="54" y="37" width="11" height="14" rx="5" fill="#52e0f2"/>
+  <ellipse cx="48" cy="65" rx="8" ry="6" fill="url(#gNavy)"/><ellipse cx="46" cy="63" rx="2.5" ry="1.5" fill="#fff" opacity=".6"/>
+  <path d="M40 75q8 6 16 0" stroke="#46598f" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</symbol>
+<symbol id="art-mic" viewBox="0 0 96 96">
+  <ellipse cx="48" cy="90" rx="24" ry="4" fill="#0b1f44" opacity=".16"/>
+  <path d="M22 42v4a26 26 0 0 0 52 0v-4" stroke="url(#gNavy)" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M48 72v12" stroke="#2a3a6b" stroke-width="6"/><rect x="31" y="82" width="34" height="8" rx="4" fill="url(#gNavy)"/>
+  <rect x="32" y="6" width="32" height="56" rx="16" fill="url(#gSteel)"/>
+  <g stroke="#56617e" stroke-width="2" opacity=".6"><path d="M34 18h28M32 26h32M32 34h32"/></g>
+  <path d="M32 42h32v4a16 16 0 0 1-32 0z" fill="url(#gRed)"/>
+  <rect x="38" y="11" width="6" height="26" rx="3" fill="#fff" opacity=".65"/>
+</symbol>
+<symbol id="art-more" viewBox="0 0 96 96"><rect x="14" y="14" width="68" height="68" rx="22" fill="none" stroke="#8b95ad" stroke-width="3" stroke-dasharray="7 7"/><path d="M48 34v28M34 48h28" stroke="#8b95ad" stroke-width="5" stroke-linecap="round"/></symbol>
+<symbol id="art-hub" viewBox="0 0 96 96">
+  <path d="M10 46 48 12l38 34" stroke="url(#gRed)" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 46 48 22l28 24v32q0 6-6 6H26q-6 0-6-6z" fill="url(#gWhite)" stroke="#8b95ad" stroke-width="2"/>
+  <rect x="39" y="56" width="18" height="28" rx="6" fill="url(#gNavy)"/>
+</symbol>
+</svg>
+<div class="app" id="app" data-screen="hub">
+  <header>
+    <button class="round" id="backBtn" aria-label="Back to Hub" data-go="hub" hidden><span class="material-symbols-outlined">arrow_back</span></button>
+    <div class="title head" id="title"></div>
+    <button class="pill" id="connBtn" aria-label="Connection"><span class="material-symbols-outlined" id="connIcon">bluetooth</span><b id="connTxt">Connect</b></button>
+    <button class="round" id="monBtn" aria-label="Serial Monitor"><span class="material-symbols-outlined">terminal</span></button>
+    <button class="round" id="setBtn" aria-label="Button settings" hidden><span class="material-symbols-outlined">settings</span></button>
+  </header>
+
+  <main>
+    <section class="screen active" id="hub">
+      <div class="card welcome">
+        <img src="mascot.png" alt="ZAN Tech robot mascot" id="bot">
+        <div><h1 id="greet">Hi! Ready to play?</h1><p>Pick one to start.</p></div>
+      </div>
+      <div class="apps" id="apps"></div>
+    </section>
+
+    <section class="screen" id="car">
+        <div class="card dark arena-card">
+          <div class="h"><span class="badge" id="carSay">STOPPED</span><span class="badge" id="speedOut">MED</span></div>
+          <div class="arena"><div class="road" id="road"></div>
+            <svg id="car-svg" width="72" height="112" viewBox="0 0 72 112" fill="none" aria-label="RC car top view">
+              <path class="beam" d="M16 14L2-18H32L24 14ZM48 14L40-18H70L56 14Z" fill="#FFEDE4"/>
+              <g fill="#051A3F" stroke="#ffffff40"><rect x="4" y="20" width="10" height="22" rx="4"/><rect x="58" y="20" width="10" height="22" rx="4"/><rect x="4" y="70" width="10" height="22" rx="4"/><rect x="58" y="70" width="10" height="22" rx="4"/></g>
+              <rect x="12" y="12" width="48" height="88" rx="20" fill="url(#gRed)"/><path d="M19 24q17-9 34 0M20 86q16 7 32 0" stroke="#fff" stroke-opacity=".45" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              <rect x="20" y="28" width="32" height="22" rx="8" fill="url(#gGlass)"/>
+              <circle cx="29" cy="39" r="3.5" fill="#BEFFDB"/><circle cx="43" cy="39" r="3.5" fill="#BEFFDB"/>
+              <rect x="36" y="62" width="14" height="14" rx="3" transform="rotate(45 36 62)" fill="#fff"/>
+              <g class="tail" fill="#ff5a5a" stroke="#fff"><circle cx="24" cy="99" r="5"/><circle cx="48" cy="99" r="5"/></g>
+              <g class="haz" fill="#ffb300"><circle cx="16" cy="18" r="5"/><circle cx="56" cy="18" r="5"/><circle cx="16" cy="94" r="5"/><circle cx="56" cy="94" r="5"/></g>
+            </svg>
+          </div>
+        </div>
+      <div class="controller">
+        <div class="seg speed" role="group" aria-label="Speed">
+          <button data-speed="low">Low</button><button class="sel" data-speed="med">Med</button><button data-speed="turbo">Turbo</button>
+        </div>
+        <div class="actions">
+          <button class="act" data-tog="front"><span class="material-symbols-outlined">lightbulb</span>Lights</button>
+          <button class="act" id="horn"><span class="material-symbols-outlined">campaign</span>Horn</button>
+          <button class="act" data-tog="rear"><span class="material-symbols-outlined">wb_incandescent</span>Back</button>
+          <button class="act" data-tog="hazard"><span class="material-symbols-outlined">warning</span>Blink</button>
+          <button class="act" id="tiltBtn"><span class="material-symbols-outlined">screen_rotation</span>Tilt</button>
+        </div>
+        <div class="padrow" id="padrow">
+          <button class="side" id="handBtn" aria-label="Switch hand"><span class="material-symbols-outlined">swap_horiz</span><span id="handTxt">Hand</span></button>
+          <div class="stick" id="carStick" role="application" aria-label="Steering joystick"><span class="ar n"><span class="material-symbols-outlined">keyboard_arrow_up</span></span><span class="ar s"><span class="material-symbols-outlined">keyboard_arrow_down</span></span><span class="ar w"><span class="material-symbols-outlined">keyboard_arrow_left</span></span><span class="ar e"><span class="material-symbols-outlined">keyboard_arrow_right</span></span><i class="dt a"></i><i class="dt b"></i><i class="dt c"></i><i class="dt d"></i><div class="knob"></div></div>
+          <button class="side stop" id="carStop"><span class="material-symbols-outlined">stop_circle</span>STOP</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="dog">
+      <div class="col">
+        <div class="card dark pose" id="pose">
+          <div class="h"><h2 id="poseTitle">Standing Ready</h2><p id="poseSub">4 servos balanced</p></div>
+          <svg class="stage" viewBox="0 0 260 186" role="img" aria-label="Robo Dog">
+            <ellipse cx="130" cy="170" rx="90" ry="9" fill="#000" opacity=".28"/>
+            <g class="notes" fill="#52e0f2" font-size="24"><text x="22" y="52">&#9835;</text><text x="232" y="112">&#9834;</text><text x="44" y="22">&#9834;</text></g>
+            <g id="dog-all">
+              <g class="leg back far" style="transform-origin:92px 112px"><rect x="83" y="104" width="18" height="52" rx="9" fill="#8d9bc4"/><rect x="81" y="148" width="25" height="16" rx="8" fill="#2a3a6b"/><circle cx="92" cy="112" r="8" fill="url(#gNavy)"/><circle cx="92" cy="112" r="3" fill="#52e0f2"/></g><g class="leg front far" style="transform-origin:164px 112px"><rect x="155" y="104" width="18" height="52" rx="9" fill="#8d9bc4"/><rect x="153" y="148" width="25" height="16" rx="8" fill="#2a3a6b"/><circle cx="164" cy="112" r="8" fill="url(#gNavy)"/><circle cx="164" cy="112" r="3" fill="#52e0f2"/></g>
+              <g class="tail" style="transform-origin:66px 88px"><path d="M66 90Q42 80 38 52" stroke="#46598f" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="38" cy="48" r="10" fill="url(#gRed)"/></g>
+              <rect x="56" y="74" width="120" height="52" rx="25" fill="url(#gWhite)"/>
+              <path d="M82 76h54q-4 15-27 15T82 76z" fill="url(#gNavy)"/>
+              <rect x="108" y="97" width="15" height="15" rx="3" transform="rotate(45 115.5 104.5)" fill="url(#gRed)"/>
+              <g class="head" style="transform-origin:164px 86px">
+                <rect x="142" y="24" width="24" height="44" rx="12" fill="url(#gNavy)" transform="rotate(18 154 46)"/>
+                <rect x="148" y="24" width="72" height="68" rx="31" fill="url(#gWhite)"/>
+                <rect x="166" y="40" width="58" height="30" rx="15" fill="url(#gNavy)"/>
+                <g class="eyes" fill="#52e0f2"><rect x="178" y="47" width="10" height="15" rx="5"/><rect x="202" y="47" width="10" height="15" rx="5"/></g>
+                <ellipse cx="217" cy="74" rx="7" ry="5" fill="url(#gNavy)"/>
+                <path d="M194 79q9 6 18 0" stroke="#46598f" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              </g>
+              <g class="leg back near" style="transform-origin:78px 112px"><rect x="69" y="104" width="18" height="52" rx="9" fill="url(#gWhite)"/><rect x="67" y="148" width="25" height="16" rx="8" fill="url(#gNavy)"/><circle cx="78" cy="112" r="8" fill="url(#gNavy)"/><circle cx="78" cy="112" r="3" fill="#52e0f2"/></g><g class="leg front near" style="transform-origin:150px 112px"><rect x="141" y="104" width="18" height="52" rx="9" fill="url(#gWhite)"/><rect x="139" y="148" width="25" height="16" rx="8" fill="url(#gNavy)"/><circle cx="150" cy="112" r="8" fill="url(#gNavy)"/><circle cx="150" cy="112" r="3" fill="#52e0f2"/></g>
+            </g>
+          </svg>
+        </div>
+        <div class="card">
+          <div class="h"><h2>Walk</h2><span>Drag to walk</span></div>
+          <div class="stick" id="dogStick" role="application" aria-label="Walking joystick"><span class="ar n"><span class="material-symbols-outlined">keyboard_arrow_up</span></span><span class="ar s"><span class="material-symbols-outlined">keyboard_arrow_down</span></span><span class="ar w"><span class="material-symbols-outlined">keyboard_arrow_left</span></span><span class="ar e"><span class="material-symbols-outlined">keyboard_arrow_right</span></span><div class="knob"></div></div>
+        </div>
+        <div>
+          <div class="h"><h2>Posture Preset</h2></div>
+          <div class="seg">
+            <button class="sel" data-posture="stand">Stand</button>
+            <button data-posture="crouch">Crouch</button>
+            <button data-posture="bow">Play Bow</button>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div>
+          <div class="h"><h2>Dance &amp; Tricks</h2></div>
+          <div class="tiles" id="tricks"></div>
+        </div>
+        <button class="ghost" id="addMove"><span class="material-symbols-outlined">add</span>Add your own move</button>
+        <p class="note">Moves marked “new code” (and Crouch, Play Bow) need to be added to the robot firmware first.</p>
+      </div>
+    </section>
+
+    <section class="screen" id="voice">
+      <div class="col">
+        <div class="card voicebox" id="voicebox">
+          <div class="ring"><button class="orb" id="mic" aria-label="Tap to speak"><span class="material-symbols-outlined fill">mic</span></button></div>
+          <div class="wave"><i></i><i></i><i></i><i></i><i></i></div>
+          <div><h2 id="micTitle">Tap the mic &amp; speak</h2><p id="micSub">Or tap a command chip to try it right now!</p></div>
+        </div>
+      </div>
+      <div class="col">
+        <div>
+          <div class="h" style="justify-content:center"><h2>Try Saying</h2></div>
+          <div class="chips" style="justify-content:center">
+            <button class="chip" data-say="Forward">“Forward”</button>
+            <button class="chip" data-say="Do a dance">“Do a dance”</button>
+            <button class="chip" data-say="Headlights on">“Headlights on”</button>
+            <button class="chip" data-say="Light on">“Light on”</button>
+            <button class="chip" data-say="Fan on">“Fan on”</button>
+            <button class="chip danger" data-say="Stop">“Stop”</button>
+          </div>
+        </div>
+        <div>
+          <div class="h"><h2>Smart Home</h2><button class="chip" id="allOff" style="min-height:36px"><span class="material-symbols-outlined">power_settings_new</span>All off</button></div>
+          <div class="home3">
+            <button class="appl" data-dev="light"><span class="material-symbols-outlined">lightbulb</span>Light<small></small></button>
+            <button class="appl" data-dev="fan"><span class="material-symbols-outlined">mode_fan</span>Fan<small></small></button>
+            <button class="appl" data-dev="plug"><span class="material-symbols-outlined">power</span>Plug<small></small></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav aria-label="Main Navigation"><div id="nav"></div></nav>
+</div>
+<aside id="dock" aria-label="Serial Monitor">
+  <div class="dhead"><span class="material-symbols-outlined">terminal</span><h2>Serial Monitor</h2>
+    <button id="clear" aria-label="Clear"><span class="material-symbols-outlined">delete</span></button>
+    <button id="tall" aria-label="Expand"><span class="material-symbols-outlined">expand_less</span></button>
+    <button id="dockClose" aria-label="Close monitor"><span class="material-symbols-outlined">close</span></button>
+  </div>
+  <div class="term" id="term"></div>
+  <div class="send"><input id="raw" placeholder="Type data to send" autocomplete="off"><button id="rawSend">Send</button></div>
+</aside>
+<div id="toast"></div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('zango.'+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem('zango.'+k,JSON.stringify(v))}catch{}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon=n=>`<span class="material-symbols-outlined">${n}</span>`;
+
+/* Button -> data. Car defaults follow the "Bluetooth RC Car" app, dog defaults follow ZAN-Quad firmware. */
+const DEF={
+  car:{f:'F',b:'B',l:'L',r:'R',fl:'G',fr:'I',bl:'H',br:'J',s:'S',low:'3',med:'6',turbo:'q',frontOn:'W',frontOff:'w',rearOn:'U',rearOff:'u',hornOn:'V',hornOff:'v',hazardOn:'X',hazardOff:'x'},
+  dog:{f:'F',b:'B',l:'L',r:'R',s:'S',mode:'M',sit:'1',wave:'2',dance:'3',crouch:'4',bow:'5',moon:'6',spin:'7',bounce:'8'},
+  voice:{lightOn:'A',lightOff:'a',fanOn:'E',fanOff:'e',plugOn:'P',plugOff:'p'}};
+const NAMES={f:'Forward',b:'Backward',l:'Left',r:'Right',fl:'Forward left',fr:'Forward right',bl:'Back left',br:'Back right',s:'Stop',low:'Speed Low',med:'Speed Med',turbo:'Speed Turbo',frontOn:'Headlights on',frontOff:'Headlights off',rearOn:'Back light on',rearOff:'Back light off',hornOn:'Horn on',hornOff:'Horn off',hazardOn:'Blinkers on',hazardOff:'Blinkers off',mode:'Switch mode',sit:'Sit',wave:'Wave',dance:'Dance',crouch:'Crouch',bow:'Play Bow',moon:'Moonwalk',spin:'Spin',bounce:'Happy Bounce',lightOn:'Light on',lightOff:'Light off',fanOn:'Fan on',fanOff:'Fan off',plugOn:'Plug on',plugOff:'Plug off'};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const cmd=clone(DEF), saved=store.get('cmd2',{}); for(const g in cmd)Object.assign(cmd[g],saved[g]);
+let custom=store.get('moves',[]), conn=null;
+
+/* ---------- serial monitor ---------- */
+const logs=[];
+function addLog(dir,data,label){
+  logs.push({t:new Date().toLocaleTimeString('en-GB'),dir,data,label}); if(logs.length>200)logs.shift(); paintLog();
+}
+function paintLog(){
+  const term=$('#term'); if(!term)return;
+  term.innerHTML=logs.map(l=>`<div class="${l.dir.toLowerCase()}"><time>${l.t}</time><b>${l.dir}</b><em>${esc(l.data)}</em><i>${esc(l.label||'')}</i></div>`).join('')||'<div class="sys">No data yet. Press any button.</div>';
+  term.scrollTop=term.scrollHeight;
+}
+function send(data,label){ if(data) addLog('TX',data,conn?label:label+' · offline'); }
+// simulated replies, same text the ZAN-Quad firmware prints
+function reply(text){ if(conn) setTimeout(()=>addLog('RX',text,'simulated'),120); }
+let toastT; function toast(m){$('#toast').textContent=m;$('#toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('show'),2200)}
+
+/* ---------- navigation ---------- */
+/* Add a new app here (plus its <section id="..">) and it shows up on the Hub and in the bar. */
+const APPS=[
+  {id:'car',name:'RC Car',title:'RC Car',sub:'Drive & steer',art:'car'},
+  {id:'dog',name:'Robo Dog',title:'Robo Dog',sub:'Walk & dance',art:'dog'},
+  {id:'voice',name:'Voice',title:'Voice Assistant',sub:'Talk & control',art:'mic'}];
+const art=n=>`<svg class="art" aria-hidden="true"><use href="#art-${n}"/></svg>`;
+$('#apps').innerHTML=APPS.map(a=>`<button class="app-tile" data-go="${a.id}">${art(a.art)}<h3>${a.title}</h3><p>${a.sub}</p></button>`).join('')
+  +`<div class="app-tile soon">${art('more')}<h3>More</h3><p>Coming soon</p></div>`;
+$('#nav').innerHTML=[{id:'hub',name:'Hub',art:'hub'},...APPS].map(a=>`<button data-go="${a.id}">${art(a.art)}${a.name}</button>`).join('');
+const TITLES=Object.fromEntries(APPS.map(a=>[a.id,a.title]));
+function go(id){
+  stopAll();
+  $$('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
+  $$('nav button').forEach(b=>b.classList.toggle('sel',b.dataset.go===id));
+  $('#app').dataset.screen=id;
+  $('#backBtn').hidden=$('#setBtn').hidden=id==='hub';
+  $('#title').innerHTML=id==='hub'
+    ?`<span class="mark"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="12" y="2" width="14" height="14" rx="3" transform="rotate(45 12 2)" fill="#E11D2E"/><rect x="12" y="7" width="7" height="7" rx="1.5" transform="rotate(45 12 7)" fill="#fff"/></svg></span><div>ZanGo<small>by ZAN Tech</small></div>`
+    :TITLES[id];
+  scrollTo(0,0);
+}
+const active=()=>$('.screen.active').id;
+
+/* press and hold: move while held, stop on release */
+function hold(el,down,up){
+  let held=false;
+  const start=e=>{e.preventDefault();if(held)return;held=true;try{el.setPointerCapture(e.pointerId)}catch{}el.classList.add('press');down()};
+  const end=()=>{if(!held)return;held=false;el.classList.remove('press');up()};
+  el.addEventListener('pointerdown',start);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,end));
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+
+/* ---------- RC car ---------- */
+let carNow='s', speed='med', ox=0, oy=0;
+const MOVE={f:['translateY(-10px)',0,1],b:['translateY(10px)',0,-1],l:['rotate(-25deg)',.5,0],r:['rotate(25deg)',-.5,0],fl:['translateY(-8px) rotate(-25deg)',.5,1],fr:['translateY(-8px) rotate(25deg)',-.5,1],bl:['translateY(8px) rotate(25deg)',.5,-1],br:['translateY(8px) rotate(-25deg)',-.5,-1],s:['none',0,0]};
+setInterval(()=>{const[,x,y]=MOVE[carNow],k={low:4,med:8,turbo:14}[speed];ox=(ox+x*k)%32;oy=(oy+y*k)%32;$('#road').style.transform=`translate(${ox}px,${oy}px)`},50);
+function drive(d){
+  if(d===carNow)return; carNow=d; send(cmd.car[d],NAMES[d]);
+  showStick($('#carStick'),d); $('#car-svg').style.transform=MOVE[d][0]; $('#carSay').textContent=d==='s'?'STOPPED':NAMES[d].toUpperCase();
+}
+
+/* joystick: drag from the middle, let go to stop. ways = 4 or 8 */
+const DIRS8=['r','br','b','bl','l','fl','f','fr'], DIRS4=['r','b','l','f'];
+const VEC={s:[0,0],f:[0,-1],b:[0,1],l:[-1,0],r:[1,0],fl:[-.7,-.7],fr:[.7,-.7],bl:[-.7,.7],br:[.7,.7]};
+function knobTo(el,x,y){const k=el.querySelector('.knob');k.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px)`}
+function showStick(el,d){if(el.dataset.held)return;const m=el.clientWidth*.28;knobTo(el,VEC[d][0]*m,VEC[d][1]*m)}
+function stick(el,ways,get,set){
+  const move=e=>{
+    const r=el.getBoundingClientRect(), R=r.width/2; let x=e.clientX-r.left-R, y=e.clientY-r.top-R;
+    const len=Math.hypot(x,y), max=R*.56; if(len>max){x*=max/len;y*=max/len}
+    knobTo(el,x,y);
+    const list=ways===8?DIRS8:DIRS4, d=len<R*.22?'s':list[(Math.round(Math.atan2(y,x)/(2*Math.PI/ways))+ways)%ways];
+    if(d!==get())set(d);
+  };
+  const end=()=>{if(!el.dataset.held)return;delete el.dataset.held;el.classList.remove('held');knobTo(el,0,0);if(get()!=='s')set('s')};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();el.dataset.held=1;el.classList.add('held');try{el.setPointerCapture(e.pointerId)}catch{}move(e)});
+  el.addEventListener('pointermove',e=>{if(el.dataset.held)move(e)});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,end));
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+stick($('#carStick'),8,()=>carNow,d=>drive(d));
+let lefty=store.get('lefty',false);
+function paintHand(){$('#car').classList.toggle('lefty',lefty)}
+$('#handBtn').onclick=()=>{lefty=!lefty;store.set('lefty',lefty);paintHand();toast(lefty?'Left-hand layout':'Right-hand layout')};
+paintHand();
+function setSpeed(k){
+  speed=k; send(cmd.car[k],NAMES[k]); $('#speedOut').textContent=k.toUpperCase();
+  $$('[data-speed]').forEach(b=>b.classList.toggle('sel',b.dataset.speed===k));
+}
+$$('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(b.dataset.speed));
+const tog={front:false,rear:false,hazard:false};
+function setTog(k,on){
+  tog[k]=on; const key=k+(on?'On':'Off'); send(cmd.car[key],NAMES[key]);
+  $(`[data-tog=${k}]`).classList.toggle('on',on);
+  $('#car-svg').classList.toggle({front:'lf',rear:'lb',hazard:'hz'}[k],on);
+}
+$$('[data-tog]').forEach(b=>b.onclick=()=>setTog(b.dataset.tog,!tog[b.dataset.tog]));
+let actx,osc;
+function horn(on){
+  send(cmd.car[on?'hornOn':'hornOff'],NAMES[on?'hornOn':'hornOff']);
+  if(on)$('#carSay').textContent='BEEP BEEP!';else $('#carSay').textContent=carNow==='s'?'STOPPED':NAMES[carNow].toUpperCase();
+  try{ if(on){actx??=new AudioContext();actx.resume();osc=actx.createOscillator();const g=actx.createGain();g.gain.value=.08;osc.type='square';osc.frequency.value=330;osc.connect(g).connect(actx.destination);osc.start()}else{osc?.stop();osc=null}}catch{}
+}
+hold($('#horn'),()=>horn(true),()=>horn(false));
+$('#carStop').onclick=()=>{if(tilt)setTilt(false);carNow=null;drive('s')};
+
+let tilt=false;
+function onTilt(e){
+  if(e.beta==null)return;
+  const a=screen.orientation?.angle||0; let x=e.gamma,y=e.beta-30;
+  if(a===90){x=e.beta;y=-e.gamma-30}else if(a===270){x=-e.beta;y=e.gamma-30}
+  const v=y<-15?'f':y>20?'b':'', h=x<-18?'l':x>18?'r':'';
+  drive((v&&h)?v+h:v||h||'s');
+}
+function setTilt(on){
+  tilt=on;$('#tiltBtn').classList.toggle('on',on);
+  if(on)addEventListener('deviceorientation',onTilt);else{removeEventListener('deviceorientation',onTilt);drive('s')}
+}
+$('#tiltBtn').onclick=async()=>{
+  if(tilt)return setTilt(false);
+  try{if(window.DeviceOrientationEvent?.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return}catch{return}
+  setTilt(true);toast('Tilt your phone to drive (not on laptops)');
+};
+
+/* ---------- Robo Dog ---------- */
+let dogMode='manual', dogT;
+function dogModeTo(m){ if(dogMode!==m){send(cmd.dog.mode,NAMES.mode);dogMode=m;reply('MODE: '+(m==='auto'?'AUTONOMOUS':'MANUAL'))} }
+function pose(title,sub,cls,ms){
+  clearTimeout(dogT); $('#pose').className='card dark pose '+(cls||''); $('#poseTitle').textContent=title; $('#poseSub').textContent=sub;
+  if(ms)dogT=setTimeout(()=>pose('Standing Ready','4 servos balanced'),ms);
+}
+function selPosture(k){$$('[data-posture]').forEach(b=>b.classList.toggle('sel',b.dataset.posture===k))}
+let dogDir='s';
+function dogStop(){dogDir='s';showStick($('#dogStick'),'s');send(cmd.dog.s,NAMES.s);reply(dogMode==='auto'?'STAND':'STOP');selPosture('stand');pose('Standing Ready','All servos stopped')}
+function dogWalk(d){
+  if(d==='s')return dogStop();
+  dogDir=d;showStick($('#dogStick'),d);dogModeTo('manual');send(cmd.dog[d],NAMES[d]);reply(NAMES[d].toUpperCase());selPosture('');pose('Walking: '+NAMES[d],'Release to stop','a-walk');
+}
+stick($('#dogStick'),4,()=>dogDir,d=>dogWalk(d));
+$$('[data-posture]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.posture; if(k==='stand')return dogStop();
+  dogModeTo('auto');send(cmd.dog[k],NAMES[k]);selPosture(k);pose(NAMES[k],'Holding pose','a-'+k);
+});
+const TRICKS=[['wave','waving_hand','wave',3000],['sit','pets','sit',2500],['dance','music_note','dance',3500],['moon','nightlight','moon',3000,1],['spin','360','spin',2500,1],['bounce','celebration','bounce',2500,1]];
+function doTrick(k){
+  const [,,cls,ms]=TRICKS.find(x=>x[0]===k);
+  dogModeTo('auto');send(cmd.dog[k],NAMES[k]);if(['wave','sit','dance'].includes(k))reply(k.toUpperCase());
+  selPosture('');pose('Doing: '+NAMES[k]+'!','Playing sequence','a-'+cls,ms);
+}
+function renderTricks(){
+  $('#tricks').innerHTML=TRICKS.map(([k,i,,,n])=>`<button class="tile" data-trick="${k}">${n?'<span class="tag">new code</span>':''}${icon(i)}${NAMES[k]}</button>`).join('')
+    +custom.map((m,i)=>`<button class="tile" data-custom="${i}"><span class="tag" data-del>remove ✕</span>${icon('star')}${esc(m.name)}</button>`).join('')
+    +`<button class="tile stop" id="dogStopBtn">${icon('stop_circle')}Stop</button>`;
+  $$('[data-trick]').forEach(b=>b.onclick=()=>doTrick(b.dataset.trick));
+  $('#dogStopBtn').onclick=dogStop;
+  $$('[data-custom]').forEach(b=>b.onclick=e=>{
+    const i=+b.dataset.custom;
+    if(e.target.hasAttribute('data-del')){custom.splice(i,1);store.set('moves',custom);return renderTricks()}
+    dogModeTo('auto');send(custom[i].data,custom[i].name);selPosture('');pose('Doing: '+custom[i].name+'!','Custom move','a-bounce',2000);
+  });
+}
+$('#addMove').onclick=()=>{
+  modal('Add your own move',`
+    <label class="row"><span class="grow">Name</span><input class="wide" id="mName" maxlength="14"></label>
+    <label class="row"><span class="grow">Data to send</span><input id="mData" maxlength="8"></label>
+    <button class="primary" id="mSave">Add</button>`);
+  $('#mSave').onclick=()=>{const n=$('#mName').value.trim(),d=$('#mData').value;if(!n||!d)return toast('Enter both a name and data');custom.push({name:n,data:d});store.set('moves',custom);renderTricks();closeModal()};
+};
+
+/* ---------- Smart home & voice ---------- */
+const dev={light:false,fan:false,plug:false};
+function paintDev(){$$('[data-dev]').forEach(b=>{const on=dev[b.dataset.dev];b.classList.toggle('on',on);b.querySelector('small').textContent=on?'ON':'OFF'})}
+function setDev(k,on){dev[k]=on;const key=k+(on?'On':'Off');send(cmd.voice[key],NAMES[key]);paintDev()}
+$$('[data-dev]').forEach(b=>b.onclick=()=>setDev(b.dataset.dev,!dev[b.dataset.dev]));
+$('#allOff').onclick=()=>Object.keys(dev).forEach(k=>setDev(k,false));
+
+let pulseT;
+function carPulse(d){clearTimeout(pulseT);drive(d);pulseT=setTimeout(()=>drive('s'),1500)}
+function runVoice(text){
+  const s=text.toLowerCase(), on=/\bon\b/.test(s), off=/\boff\b/.test(s);
+  let done='';
+  if(/\bstop\b/.test(s)){clearTimeout(pulseT);carNow=null;drive('s');dogStop();done='All robots stopped safely.'}
+  else if(/head ?lights?/.test(s)&&on!==off){setTog('front',on);done='Headlights turned '+(on?'on':'off')+'!'}
+  else if((on||off)&&/\b(lights?|fan|plug|all|everything)\b/.test(s)){
+    const ks=/\b(all|everything)\b/.test(s)?Object.keys(dev):Object.keys(dev).filter(k=>new RegExp('\\b'+k).test(s));
+    ks.forEach(k=>setDev(k,on));done=(ks.length>1?'Everything':ks[0])+' turned '+(on?'on':'off')+'!';
+  }
+  else if(/dance/.test(s)){doTrick('dance');done='Robo Dog is dancing!'}
+  else if(/\bsit\b/.test(s)){doTrick('sit');done='Robo Dog is sitting.'}
+  else if(/\bwave\b|hello/.test(s)){doTrick('wave');done='Robo Dog says hello!'}
+  else{
+    const d=/forward/.test(s)?'f':/back|reverse/.test(s)?'b':/left/.test(s)?'l':/right/.test(s)?'r':'';
+    if(d&&/\bdog\b/.test(s)){dogWalk(d);setTimeout(dogStop,1500);done='Robo Dog is walking!'}
+    else if(d){carPulse(d);done='RC Car is moving '+NAMES[d].toLowerCase()+'!'}
+  }
+  $('#micTitle').textContent='“'+text+'”';
+  $('#micSub').textContent=done||"I didn't catch that. Please try again.";
+}
+$$('[data-say]').forEach(c=>c.onclick=()=>runVoice(c.dataset.say));
+let rec=null;
+function listening(on){$('#voicebox').classList.toggle('listening',on);if(on){$('#micTitle').textContent='Listening...';$('#micSub').textContent='Say "Forward", "Do a dance", or "Stop"'}}
+$('#mic').onclick=()=>{
+  if(rec){rec.stop();return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const fail=()=>{$('#micTitle').textContent='Mic not available here';$('#micSub').textContent='Open in Chrome and allow the mic, or tap a command chip.'};
+  if(!SR)return fail();
+  let failed=false;
+  try{rec=new SR();rec.lang='en-US';rec.onresult=e=>runVoice(e.results[0][0].transcript);rec.onerror=()=>{failed=true;fail()};
+    rec.onend=()=>{rec=null;listening(false);if(!failed&&$('#micTitle').textContent==='Listening...'){$('#micTitle').textContent='Tap the mic & speak';$('#micSub').textContent='Or tap a command chip to try it right now!'}};
+    listening(true);rec.start()}catch{rec=null;listening(false);fail()}
+};
+
+/* ---------- keyboard (laptop / PC) ---------- */
+const down=new Set(), KEYS={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
+const fromKeys=()=>{const v=down.has('f')?'f':down.has('b')?'b':'',h=down.has('l')?'l':down.has('r')?'r':'';return v&&h?v+h:v||h||'s'};
+let dogKey='s', hornKey=false;
+function applyKeys(){
+  if(active()==='car')drive(fromKeys());
+  if(active()==='dog'){const d=fromKeys().slice(-1);if(d!==dogKey){dogKey=d;dogWalk(d)}}
+}
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||$('#modal').classList.contains('show')||!['car','dog'].includes(active())||e.ctrlKey||e.metaKey)return;
+  if(KEYS[e.code]){e.preventDefault();down.add(KEYS[e.code]);applyKeys()}
+  if(e.code==='Space'){e.preventDefault();stopAll()}
+  if(e.code==='KeyH'&&!e.repeat&&active()==='car'){hornKey=true;horn(true)}
+});
+addEventListener('keyup',e=>{
+  if(KEYS[e.code]&&down.delete(KEYS[e.code]))applyKeys();
+  if(e.code==='KeyH'&&hornKey){hornKey=false;horn(false)}
+});
+function stopAll(){
+  down.clear(); dogKey='s'; clearTimeout(pulseT);
+  $$('.stick').forEach(el=>{delete el.dataset.held;el.classList.remove('held');knobTo(el,0,0)});
+  if(hornKey){hornKey=false;horn(false)}
+  if(tilt)setTilt(false);
+  if(carNow!=='s')drive('s');
+  if($('#pose').classList.contains('a-walk'))dogStop();
+}
+addEventListener('blur',stopAll);
+
+/* ---------- sheets ---------- */
+let timer;
+function modal(title,body){
+  stopAll();clearTimeout(timer);
+  $('#sheet').innerHTML=`<div class="h"><h2>${title}</h2><button class="round" data-x aria-label="Close">${icon('close')}</button></div>${body}`;
+  $('#modal').classList.add('show');$$('[data-x]').forEach(b=>b.onclick=closeModal);
+}
+function closeModal(){clearTimeout(timer);$('#modal').classList.remove('show')}
+$('#modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
+
+/* ---------- connection (simulated) ---------- */
+function paintConn(){
+  $('#connBtn').classList.toggle('on',!!conn);
+  $('#connIcon').textContent=conn?(conn.type==='wifi'?'wifi':'bluetooth_connected'):'bluetooth';
+  $('#connTxt').textContent=conn?'Connected':'Connect';
+}
+function connected(type,name){conn={type,name};paintConn();closeModal();addLog('SYS','Connected to '+name,type==='wifi'?'Wi-Fi':'Bluetooth');toast('Connected to '+name)}
+const waiting=(title,text,ms,next)=>{modal(title,`<div class="spinner"></div><p class="center">${text}</p>`);timer=setTimeout(next,ms)};
+function connectHome(){
+  if(conn){
+    modal('Connected',`<div class="row big">${icon(conn.type==='wifi'?'wifi':'bluetooth_connected')}<div><h3>${esc(conn.name)}</h3><p>${conn.type==='wifi'?'Wi-Fi':'Bluetooth'}</p></div></div><button class="secondary" id="dis">Disconnect</button>`);
+    $('#dis').onclick=()=>{addLog('SYS','Disconnected',conn.name);conn=null;paintConn();closeModal()};return;
+  }
+  modal('Connect',`
+    <button class="row big" id="goBt">${icon('bluetooth')}<div><h3>Connect Bluetooth</h3><p>For HC-05, HC-06 or ESP32</p></div></button>
+    <button class="row big" id="goWifi">${icon('wifi')}<div><h3>Connect Wi-Fi</h3><p>For ESP8266 / ESP32 robots</p></div></button>
+    <p class="note">Preview only: the connection is simulated and no real robot receives data.</p>`);
+  $('#goBt').onclick=btScan;$('#goWifi').onclick=wifiScan;
+}
+function btScan(){
+  waiting('Connect Bluetooth','Searching for devices…',900,()=>{
+    modal('Connect Bluetooth',['HC-05','HC-06','ESP32-BT'].map(n=>`<button class="row" data-bt="${n}">${icon('bluetooth')}<span class="grow">${n}</span>${icon('chevron_right')}</button>`).join('')+`<button class="secondary" id="again">Scan again</button>`);
+    $$('[data-bt]').forEach(b=>b.onclick=()=>waiting('Connect Bluetooth','Connecting to '+b.dataset.bt+'…',800,()=>connected('bt',b.dataset.bt)));
+    $('#again').onclick=btScan;
+  });
+}
+function wifiScan(){
+  waiting('Connect Wi-Fi','Looking for robot Wi-Fi…',900,()=>{
+    modal('Connect Wi-Fi',`<p class="note">Tap your robot’s Wi-Fi. ZanGo joins it and connects for you.</p>`
+      +['ZanGo-Car','ZanGo-Dog','ZanGo-Home'].map(n=>`<button class="row" data-ssid="${n}">${icon('wifi')}<span class="grow">${n}</span>${icon('lock')}</button>`).join('')
+      +`<button class="secondary" id="again">Scan again</button>
+        <details><summary>Advanced: enter address manually</summary>
+          <label class="row"><span class="grow">IP address</span><input class="wide" id="ip" value="${esc(store.get('ip','192.168.4.1'))}"></label>
+          <label class="row" style="margin:8px 0"><span class="grow">Port</span><input id="port" inputmode="numeric" value="${esc(store.get('port','81'))}"></label>
+          <button class="primary" id="manual">Connect</button></details>`);
+    $('#again').onclick=wifiScan;
+    $$('[data-ssid]').forEach(b=>b.onclick=()=>wifiPass(b.dataset.ssid));
+    $('#manual').onclick=()=>{const ip=$('#ip').value.trim(),port=$('#port').value.trim();if(!ip||!port)return toast('Enter IP address and port');store.set('ip',ip);store.set('port',port);waiting('Connect Wi-Fi','Connecting to '+esc(ip)+'…',900,()=>connected('wifi',ip+':'+port))};
+  });
+}
+function wifiPass(ssid){
+  const join=()=>waiting('Connect Wi-Fi','Joining '+ssid+'…',1200,()=>connected('wifi',ssid));
+  if(store.get('wifi.'+ssid,false))return join();
+  modal('Connect Wi-Fi',`<p>Password for <b>${ssid}</b> (asked only the first time)</p>
+    <input type="password" id="pw" placeholder="Wi-Fi password" autocomplete="off">
+    <button class="primary" id="join">Join &amp; connect</button>
+    <p class="note">Preview only: type any 8 characters. The password is not saved.</p>`);
+  $('#join').onclick=()=>{if($('#pw').value.length<8)return toast('Password needs at least 8 characters');store.set('wifi.'+ssid,true);join()};
+}
+$('#connBtn').onclick=connectHome;
+
+/* ---------- serial monitor (docked) ---------- */
+function setMon(on){
+  document.body.classList.toggle('mon',on); $('#monBtn').classList.toggle('sel',on); store.set('mon',on); paintLog();
+}
+$('#monBtn').onclick=()=>setMon(!document.body.classList.contains('mon'));
+$('#dockClose').onclick=()=>setMon(false);
+$('#tall').onclick=()=>{const t=$('#dock').classList.toggle('tall');$('#tall span').textContent=t?'expand_more':'expand_less';paintLog()};
+$('#clear').onclick=()=>{logs.length=0;paintLog()};
+function sendRaw(){const v=$('#raw').value;if(v){send(v,'Manual');$('#raw').value=''}}
+$('#rawSend').onclick=sendRaw; $('#raw').onkeydown=e=>{if(e.key==='Enter')sendRaw()};
+
+/* ---------- settings: only for the screen you are on ---------- */
+function settingsUI(){
+  const g=active(); if(!DEF[g])return;
+  modal({car:'RC Car Settings',dog:'Robo Dog Settings',voice:'Smart Home Settings'}[g],
+    `<p class="note">Choose the data each button sends.</p>`
+    +Object.keys(DEF[g]).map(k=>`<label class="row"><span class="grow">${NAMES[k]}</span><input data-k="${k}" maxlength="8" value="${esc(cmd[g][k])}"></label>`).join('')
+    +`<button class="secondary" id="reset">Reset to default</button><button class="primary" data-x>Done</button>`);
+  $$('[data-k]').forEach(i=>i.oninput=()=>{cmd[g][i.dataset.k]=i.value;store.set('cmd2',cmd)});
+  $('#reset').onclick=()=>{cmd[g]=clone(DEF[g]);store.set('cmd2',cmd);settingsUI()};
+}
+$('#setBtn').onclick=settingsUI;
+
+/* ---------- hub ---------- */
+$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('#bot').onclick=()=>{const m=["Hi! I'm Zan Bot!","Let's play!",'Remember to connect first!','Hi! Ready to play?'];$('#greet').textContent=m[Math.random()*m.length|0]};
+renderTricks();paintDev();paintConn();go('hub');setMon(store.get('mon',innerWidth>=1000));
+</script>
+</body>
+</html>
