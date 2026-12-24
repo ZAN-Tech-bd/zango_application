@@ -1,30 +1,120 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zango/main.dart';
+import 'package:zango/model.dart';
+import 'package:zango/ui/widgets.dart';
+
+Future<AppModel> newModel() async {
+  SharedPreferences.setMockInitialValues({});
+  return AppModel(await SharedPreferences.getInstance());
+}
+
+String sent(AppModel m) => m.logs.where((l) => l.dir == 'TX').map((l) => l.data).join(' ');
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('joystick positions map to directions', () {
+    expect(directionFor(0, 0, 8), 's');
+    expect(directionFor(0, -1, 8), 'f');
+    expect(directionFor(.7, -.7, 8), 'fr');
+    expect(directionFor(-.7, .7, 8), 'bl');
+    expect(directionFor(1, .1, 4), 'r');
+    expect(directionFor(0, 1, 4), 'b');
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('a finger on a boundary does not flicker', () {
+    // Just past the line between forward and forward-right.
+    expect(directionFor(.3, -.66, 8), 'fr');
+    expect(directionFor(.3, -.66, 8, previous: 'f'), 'f');
+    expect(directionFor(.6, -.6, 8, previous: 'f'), 'fr');
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('a robot that is not moving redraws nothing', (tester) async {
+    final m = await newModel();
+    await tester.pumpWidget(ZanGoApp(model: m));
+    for (final page in ['RC Car', 'Robo Dog']) {
+      await tester.tap(find.text(page).last);
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse, reason: page);
+    }
+    await tester.pumpWidget(const SizedBox());
+    m.dispose();
+  });
+
+  test('dog tricks switch the firmware to auto mode and walking switches back', () async {
+    final m = await newModel();
+    m.trick('dance');
+    m.dogWalk('f');
+    m.dogWalk('s');
+    expect(sent(m), 'M 3 M F S');
+    m.receive('MODE: AUTONOMOUS\r\n');
+    expect(m.dogMode, 'auto');
+    m.dispose();
+  });
+
+  test('voice commands reach the right device', () async {
+    final m = await newModel();
+    expect(m.runVoice('light on'), isNotNull);
+    expect(m.runVoice('turn off all'), isNotNull);
+    expect(m.runVoice('headlights on'), isNotNull);
+    expect(m.runVoice('purple banana'), isNull);
+    expect(sent(m), 'A a e p W');
+    m.dispose();
+  });
+
+  test('changed button data is used and saved', () async {
+    final m = await newModel();
+    m.setCommand('car', 'f', '7');
+    m.drive('f');
+    m.stopAll();
+    expect(sent(m), '7 S');
+    m.resetCommands('car');
+    expect(m.commands['car']!['f'], 'F');
+    m.dispose();
+  });
+
+  const sizes = {
+    'small phone': Size(320, 640),
+    'phone': Size(390, 844),
+    'sideways phone': Size(844, 390),
+    'small sideways phone': Size(640, 360),
+    'tablet': Size(768, 1024),
+    'laptop': Size(1366, 768),
+  };
+  for (final entry in sizes.entries) {
+    testWidgets('every screen fits a ${entry.key}', (tester) async {
+      tester.view.physicalSize = entry.value;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final m = await newModel();
+      await tester.pumpWidget(ZanGoApp(model: m));
+      await tester.pump();
+      for (final monitor in [false, true]) {
+        if (m.monitorOpen != monitor) m.toggleMonitor();
+        for (final page in ['RC Car', 'Robo Dog', 'Voice', 'Hub']) {
+          await tester.tap(find.text(page).last);
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(tester.takeException(), isNull, reason: '$page, monitor $monitor');
+        }
+      }
+      await tester.pumpWidget(const SizedBox());
+      m.dispose();
+    });
+  }
+
+  testWidgets('dragging the joystick drives, letting go stops', (tester) async {
+    final m = await newModel();
+    await tester.pumpWidget(ZanGoApp(model: m));
+    await tester.tap(find.text('RC Car').last);
+    await tester.pump(const Duration(milliseconds: 400));
+    final stick = tester.getCenter(find.byType(Joystick));
+    final finger = await tester.startGesture(stick);
+    await finger.moveTo(stick + const Offset(0, -60));
+    await finger.moveTo(stick + const Offset(60, 0));
+    await finger.up();
     await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(sent(m), 'F R S');
+    await tester.pumpWidget(const SizedBox());
+    m.dispose();
   });
 }

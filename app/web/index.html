@@ -18,7 +18,7 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="ZanGo robot controller by ZAN Tech">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -29,10 +29,12 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>zango</title>
+  <title>ZanGo — ZAN Tech</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <div id="loading" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:700 20px system-ui;color:#0b1f44;background:#f7f8fa">Loading ZanGo…</div>
+  <script>addEventListener('flutter-first-frame', () => document.getElementById('loading').remove());</script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
