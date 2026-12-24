@@ -271,11 +271,13 @@ class _DogPainter extends CustomPainter {
 
     if (name == 'dance' || name == 'moon') {
       for (final n in const [Offset(22, 30), Offset(232, 90), Offset(44, 4)]) {
-        final text = TextPainter(
-          text: const TextSpan(text: '♫', style: TextStyle(color: cyan, fontSize: 24)),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        text.paint(canvas, n.translate(0, -5 * math.sin(2 * math.pi * t)));
+        final at = n.translate(10, 16 - 5 * math.sin(2 * math.pi * t));
+        final ink = Paint()
+          ..color = cyan
+          ..strokeWidth = 2.5;
+        canvas.drawCircle(at, 5, ink);
+        canvas.drawLine(at.translate(4, 0), at.translate(4, -18), ink);
+        canvas.drawLine(at.translate(4, -18), at.translate(11, -13), ink);
       }
     }
 

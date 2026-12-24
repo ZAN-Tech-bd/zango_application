@@ -6,7 +6,7 @@ import 'package:flutter_blue_classic/flutter_blue_classic.dart';
 import 'package:universal_ble/universal_ble.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-export 'serial_stub.dart' if (dart.library.js_interop) 'serial_web.dart';
+export 'serial_io.dart' if (dart.library.js_interop) 'serial_web.dart';
 
 enum LinkKind {
   classic('Bluetooth'),

@@ -1,0 +1,166 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: app
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ../.github/flutter.sh
+      - run: flutter pub get
+      - run: flutter analyze 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+      - run: flutter test 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+      - if: failure()
+        run: bash ../.github/report.sh
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: bash ../.github/flutter.sh
+      - run: |
+          mkdir -p out
+          flutter build apk --release 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          cp build/app/outputs/flutter-apk/app-release.apk out/ZanGo-android-universal.apk
+          flutter build apk --release --split-per-abi 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk out/ZanGo-android-arm64.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk out/ZanGo-android-arm32.apk
+      - if: failure()
+        run: bash ../.github/report.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: app/out/*, if-no-files-found: error }
+
+  web:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ../.github/flutter.sh
+      - run: |
+          flutter build web --release --no-web-resources-cdn 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          find build/web -name '*.symbols' -delete
+          mkdir -p out && (cd build/web && zip -qr ../../out/ZanGo-web.zip .)
+      - if: failure()
+        run: bash ../.github/report.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: app/out/*, if-no-files-found: error }
+
+  windows:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, arch: x64 }
+          - { os: windows-11-arm, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ../.github/flutter.sh
+      - run: flutter build windows --release 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+      - name: Start the app and pack it
+        shell: pwsh
+        run: |
+          $dir = "build/windows/${{ matrix.arch }}/runner/Release"
+          # The Visual C++ runtime, so the app also starts on a fresh Windows.
+          Copy-Item C:\Windows\System32\msvcp140.dll, C:\Windows\System32\vcruntime140.dll, C:\Windows\System32\vcruntime140_1.dll $dir -ErrorAction SilentlyContinue
+          $app = Start-Process "$dir/zango.exe" -PassThru
+          Start-Sleep 15
+          if ($app.HasExited) { Write-Output "::error::zango.exe closed on start, exit code $($app.ExitCode)"; exit 1 }
+          Stop-Process -Id $app.Id -Force
+          New-Item -ItemType Directory -Force out | Out-Null
+          Compress-Archive "$dir/*" out/ZanGo-windows-${{ matrix.arch }}.zip
+      - if: failure()
+        run: bash ../.github/report.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: 'windows-${{ matrix.arch }}', path: app/out/*, if-no-files-found: error }
+
+  linux:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, arch: x64 }
+          - { os: ubuntu-22.04-arm, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev xvfb
+      - run: bash ../.github/flutter.sh
+      - run: flutter build linux --release 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+      - name: Start the app and pack it
+        run: |
+          dir=build/linux/${{ matrix.arch }}/release/bundle
+          code=0
+          xvfb-run -a timeout 15 "$dir/zango" > "$GITHUB_WORKSPACE/build.log" 2>&1 || code=$?
+          # 124 means it was still running when the time ran out.
+          [ "$code" = 124 ] || { echo "zango closed on start, exit code $code" >> "$GITHUB_WORKSPACE/build.log"; exit 1; }
+          cp linux/zango.desktop linux/zango.png "$dir/"
+          mkdir -p out && tar -C "$dir" -czf out/ZanGo-linux-${{ matrix.arch }}.tar.gz .
+      - if: failure()
+        run: bash ../.github/report.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: 'linux-${{ matrix.arch }}', path: app/out/*, if-no-files-found: error }
+
+  macos:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ../.github/flutter.sh
+      - run: flutter build macos --release 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+      - name: Check both processors, start the app and pack it
+        run: |
+          app=build/macos/Build/Products/Release/ZanGo.app
+          arches=$(lipo -archs "$app/Contents/MacOS/ZanGo")
+          echo "Processors: $arches" | tee "$GITHUB_WORKSPACE/build.log"
+          [[ "$arches" == *x86_64* && "$arches" == *arm64* ]]
+          "$app/Contents/MacOS/ZanGo" >> "$GITHUB_WORKSPACE/build.log" 2>&1 &
+          pid=$!
+          sleep 15
+          kill -0 $pid
+          kill $pid
+          mkdir -p out && ditto -c -k --keepParent "$app" out/ZanGo-macos-universal.zip
+      - if: failure()
+        run: bash ../.github/report.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: macos, path: app/out/*, if-no-files-found: error }
+
+  # Runs only for a version tag, and only when every build above succeeded.
+  release:
+    needs: [android, web, windows, linux, macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+        
+      - working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum ZanGo-* > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" dist/* --title "ZanGo $GITHUB_REF_NAME" --notes-file .github/release-notes.md

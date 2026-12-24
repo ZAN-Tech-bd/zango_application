@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ZanGo
+Comment=ZAN Tech robot controller
+Exec=zango
+Icon=zango
+Categories=Education;Utility;

@@ -80,6 +80,9 @@ void main() {
     'small sideways phone': Size(640, 360),
     'tablet': Size(768, 1024),
     'laptop': Size(1366, 768),
+    'smallest desktop window': Size(380, 600),
+    'full HD monitor': Size(1920, 1080),
+    '4K monitor': Size(3840, 2160),
   };
   for (final entry in sizes.entries) {
     testWidgets('every screen fits a ${entry.key}', (tester) async {
@@ -96,6 +99,26 @@ void main() {
           await tester.pump(const Duration(milliseconds: 400));
           expect(tester.takeException(), isNull, reason: '$page, monitor $monitor');
         }
+      }
+      await tester.pumpWidget(const SizedBox());
+      m.dispose();
+    });
+  }
+
+  for (final entry in {'small phone': const Size(360, 640), 'sideways phone': const Size(844, 390)}.entries) {
+    testWidgets('large system font fits a ${entry.key}', (tester) async {
+      tester.view.physicalSize = entry.value;
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final m = await newModel();
+      await tester.pumpWidget(ZanGoApp(model: m));
+      m.toggleMonitor();
+      for (final page in ['RC Car', 'Robo Dog', 'Voice', 'Hub']) {
+        await tester.tap(find.text(page).last);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.takeException(), isNull, reason: page);
       }
       await tester.pumpWidget(const SizedBox());
       m.dispose();

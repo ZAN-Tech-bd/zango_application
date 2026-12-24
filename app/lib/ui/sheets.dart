@@ -46,7 +46,13 @@ Widget _row(IconData icon, String title, String? sub, VoidCallback? onTap) => Ca
 Future<void> showConnect(BuildContext context, AppModel model) =>
     _sheet(context, model.connected ? 'Connected' : 'Connect', _Connect(model: model));
 
-enum _Step { choose, bluetooth, wifi }
+enum _Step { choose, bluetooth, wifi, ports }
+
+/// Only phones ask for Bluetooth permission from inside the app.
+Future<void> _allowBluetooth(List<Permission> extra) async {
+  if (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS) return;
+  await [Permission.bluetoothScan, Permission.bluetoothConnect, ...extra].request();
+}
 
 class _Device {
   _Device(this.id, this.name, this.classic);
@@ -158,7 +164,7 @@ class _ConnectState extends State<_Connect> {
     _stopScan();
     try {
       // Location is only needed (and only declared) on Android 11 and older.
-      await [Permission.bluetoothScan, Permission.bluetoothConnect, Permission.locationWhenInUse].request();
+      await _allowBluetooth([Permission.locationWhenInUse]);
       if (classicSupported) {
         final classic = _classic = FlutterBlueClassic(usesFineLocation: true);
         if (!await classic.isEnabled) await classic.turnOn();
@@ -186,9 +192,13 @@ class _ConnectState extends State<_Connect> {
   Future<void> _reconnect(Map<String, dynamic> last) async {
     final id = last['id'] as String, name = last['name'] as String;
     if (last['kind'] == 'wifi') return _wifi();
-    await [Permission.bluetoothScan, Permission.bluetoothConnect].request();
+    if (last['kind'] == 'serial') return _openPort(id);
+    await _allowBluetooth([]);
     await _connectBluetooth(id, name, last['kind'] == 'classic');
   }
+
+  Future<void> _openPort(String port) => _open('Opening $port…', () => connectSerial(port),
+      remember: {'kind': 'serial', 'id': port, 'name': port});
 
   Future<void> _wifi() async {
     final host = _host.text.trim();
@@ -230,7 +240,9 @@ class _ConnectState extends State<_Connect> {
             _row(Icons.history, 'Reconnect', last['name'] as String, () => _reconnect(last)),
           _row(Icons.bluetooth, 'Connect Bluetooth', classicSupported ? 'For HC-05, HC-06, HM-10 or ESP32' : 'For HM-10 or ESP32 (Bluetooth LE)', _bluetooth),
           _row(Icons.wifi, 'Connect Wi-Fi', 'For ESP8266 / ESP32 robots', () => setState(() => _step = _Step.wifi)),
-          if (serialSupported) _row(Icons.usb, 'Connect COM port', 'For an HC-05 paired with this computer', () => _open('Choose the port…', connectSerial)),
+          if (serialSupported)
+            _row(Icons.usb, 'Connect COM port', 'For an HC-05 paired with this computer',
+                () => kIsWeb ? _open('Choose the port…', connectSerial) : setState(() => _step = _Step.ports)),
         ];
       case _Step.bluetooth:
         return [
@@ -240,6 +252,19 @@ class _ConnectState extends State<_Connect> {
             _row(Icons.bluetooth, d.name, d.classic ? 'Bluetooth' : 'Bluetooth LE',
                 () => _connectBluetooth(d.id, d.name, d.classic)),
           OutlinedButton(onPressed: _bluetooth, child: const Text('Scan again')),
+        ];
+      case _Step.ports:
+        List<String> ports;
+        try {
+          ports = serialPorts();
+        } catch (_) {
+          ports = const [];
+        }
+        return [
+          const Text('Pair the HC-05 in this computer’s Bluetooth settings first (PIN 1234 or 0000).'),
+          if (ports.isEmpty) const Text('No ports found.'),
+          for (final p in ports) _row(Icons.usb, p, null, () => _openPort(p)),
+          OutlinedButton(onPressed: () => setState(() {}), child: const Text('Refresh')),
         ];
       case _Step.wifi:
         return [

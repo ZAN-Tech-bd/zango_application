@@ -22,7 +22,10 @@ extension type _Port(JSObject _) implements JSObject {
 
 bool get serialSupported => (web.window.navigator as JSObject).has('serial');
 
-Future<Link> connectSerial() async {
+/// The browser shows its own port list.
+List<String> serialPorts() => const [];
+
+Future<Link> connectSerial([String? _]) async {
   final serial = _Serial((web.window.navigator as JSObject).getProperty<JSObject>('serial'.toJS));
   final port = await serial.requestPort().toDart;
   await port.open(JSObject()..setProperty('baudRate'.toJS, 9600.toJS)).toDart;

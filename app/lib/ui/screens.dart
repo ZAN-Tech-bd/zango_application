@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:sensors_plus/sensors_plus.dart';
@@ -186,7 +187,9 @@ class _CarScreenState extends State<CarScreen> {
       TileButton(icon: Icons.campaign_outlined, label: 'Horn', height: height, showLabel: labels, selected: m.horn, onHold: m.setHorn),
       lamp('rear', Icons.wb_incandescent_outlined, 'Back'),
       lamp('hazard', Icons.warning_amber, 'Blink'),
-      TileButton(icon: Icons.screen_rotation, label: 'Tilt', height: height, showLabel: labels, selected: _tilt != null, onTap: _toggleTilt),
+      // Computers have no tilt sensor.
+      if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)
+        TileButton(icon: Icons.screen_rotation, label: 'Tilt', height: height, showLabel: labels, selected: _tilt != null, onTap: _toggleTilt),
     ];
     return Row(spacing: 6, children: [for (final b in buttons) Expanded(child: b)]);
   }
@@ -199,10 +202,15 @@ class _CarScreenState extends State<CarScreen> {
           onTap: onTap,
           child: SizedBox(
             width: size, height: size,
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, color: on, size: 22),
-              Text(label, style: TextStyle(color: on, fontSize: 11, fontWeight: FontWeight.w800)),
-            ]),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, color: on, size: 22),
+                  Text(label, style: TextStyle(color: on, fontSize: 11, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            ),
           ),
         ),
       );
@@ -291,7 +299,9 @@ class DogScreen extends StatelessWidget {
       child: Column(children: [
         Row(children: [
           Expanded(child: Text(m.poseTitle, style: _bold.copyWith(color: Colors.white, fontSize: 18))),
-          Text(m.poseSub, style: const TextStyle(color: emeraldContainer, fontSize: 11)),
+          Flexible(
+              child: Text(m.poseSub,
+                  textAlign: TextAlign.end, style: const TextStyle(color: emeraldContainer, fontSize: 11))),
         ]),
         SizedBox(height: stageHeight, width: double.infinity, child: DogStage(pose: m.pose)),
       ]),
@@ -300,7 +310,7 @@ class DogScreen extends StatelessWidget {
       child: Column(spacing: 8, children: [
         const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text('Walk', style: _bold),
-          Text('Drag to walk', style: TextStyle(color: muted, fontSize: 12)),
+          Flexible(child: Text('Drag to walk', textAlign: TextAlign.end, style: TextStyle(color: muted, fontSize: 12))),
         ]),
         Joystick(size: isSideways(screen) ? 140 : 180, ways: 4, direction: m.dogDir, onChanged: m.dogWalk),
       ]),

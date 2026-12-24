@@ -21,6 +21,7 @@ class ZanGoApp extends StatelessWidget {
         title: 'ZanGo — ZAN Tech',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
+          fontFamily: 'Roboto',
           colorScheme: ColorScheme.fromSeed(seedColor: cobalt, primary: navy, surface: surface),
           scaffoldBackgroundColor: surface,
         ),
@@ -132,15 +133,19 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       child: Row(spacing: 6, children: [
         if (!hub) round(Icons.arrow_back, 'Back to Hub', () => _go('hub')),
         if (hub)
-          Container(width: 40, height: 40, decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.diamond, color: red)),
+          ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('assets/icon.png', width: 40, height: 40, cacheWidth: 120)),
         Expanded(
           child: hub
               ? const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('ZanGo', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.1)),
                   Text('by ZAN Tech', style: TextStyle(fontSize: 12, color: muted)),
                 ])
-              : Text(apps.firstWhere((a) => a.id == _page).title,
-                  overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(apps.firstWhere((a) => a.id == _page).title,
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                ),
         ),
         narrow && !hub
             ? IconButton.filled(tooltip: label, onPressed: () => showConnect(context, m), style: style, icon: Icon(icon))
