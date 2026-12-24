@@ -6,6 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_libserialport/flutter_libserialport.dart';
 
 import 'link.dart';
+import 'tribot.dart';
+
+bool get triBotSupported => true;
+Future<Link> connectTriBot(String host) => TriBotLink.connect(host);
 
 bool get serialSupported =>
     !kIsWeb &&

@@ -3,7 +3,7 @@
 **ZanGo** is a Flutter app that controls ZAN Tech robots from your phone, tablet, or computer.  
 Drive an RC car, walk and dance a robo dog, and voice-control smart-home devices — all from one hub.
 
-> Version: `1.0.0+1` | Flutter SDK: `^3.13.5` | Builds: Android, iOS, Windows, macOS, Linux, Web
+> Version: `1.1.0+3` | Flutter SDK: `^3.13.5` | Builds: Android, iOS, Windows, macOS, Linux, Web
 
 ---
 
@@ -12,8 +12,9 @@ Drive an RC car, walk and dance a robo dog, and voice-control smart-home devices
 | Screen | What it does |
 |--------|--------------|
 | **Hub** | Pick an app: RC Car, Robo Dog, or Voice Assistant. Shows the robot mascot and a greeting. |
-| **RC Car** | Drive & steer with a joystick or tilt, set speed (Low/Med/Turbo), headlights, rear lights, hazard blinkers, horn, and STOP. |
+| **RC Car** | Drive & steer with a one or two joysticks or tilt, set speed (Low/Med/Turbo, a speed bar, or by how far the stick is pushed), headlights, rear lights, hazard blinkers, horn, and STOP. |
 | **Robo Dog** | Walk with a 4-way joystick, posture presets (Stand/Crouch/Play Bow), tricks (Wave/Sit/Dance/Moon/Spin/Bounce), and custom moves. |
+| **Line Follower (LFR)** | Start/stop, see the sensors, tune Kp/Ki/Kd and speed, save in the robot. Robot code is in [`firmware/`](firmware/README.md). |
 | **Voice Assistant** | Speak commands ("Forward", "Do a dance", "Headlights on", "Stop") or tap chips. Control smart-home devices (Light, Fan, Plug). |
 | **Serial Monitor** | Live TX/RX log of everything sent to and received from the robot, plus a manual "Send" box. Stays open while you drive. |
 

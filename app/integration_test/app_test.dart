@@ -18,7 +18,7 @@ void main() {
     await tester.pumpWidget(ZanGoApp(model: m));
     await tester.pump(const Duration(seconds: 1));
 
-    for (final page in ['RC Car', 'Robo Dog', 'Voice', 'Hub', 'RC Car']) {
+    for (final page in ['RC Car', 'Robo Dog', 'LFR', 'Voice', 'Hub', 'RC Car']) {
       await tester.tap(find.text(page).last);
       await tester.pump(const Duration(milliseconds: 500));
       expect(tester.takeException(), isNull, reason: page);

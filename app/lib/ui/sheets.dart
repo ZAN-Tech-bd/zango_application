@@ -46,7 +46,7 @@ Widget _row(IconData icon, String title, String? sub, VoidCallback? onTap) => Ca
 Future<void> showConnect(BuildContext context, AppModel model) =>
     _sheet(context, model.connected ? 'Connected' : 'Connect', _Connect(model: model));
 
-enum _Step { choose, bluetooth, wifi, ports }
+enum _Step { choose, bluetooth, wifi, ports, tribot }
 
 /// Android asks from inside the app; iOS shows its own prompt.
 Future<void> _allowBluetooth(List<Permission> extra) async {
@@ -75,6 +75,7 @@ class _ConnectState extends State<_Connect> {
   FlutterBlueClassic? _classic;
   final _host = TextEditingController(text: '192.168.4.1');
   final _port = TextEditingController(text: '81');
+  final _triHost = TextEditingController(text: '192.168.4.1');
 
   /// The robot connected last time: {kind, id, name}.
   Map<String, dynamic>? _lastRobot;
@@ -98,6 +99,7 @@ class _ConnectState extends State<_Connect> {
     _stopScan();
     _host.dispose();
     _port.dispose();
+    _triHost.dispose();
     super.dispose();
   }
 
@@ -192,6 +194,10 @@ class _ConnectState extends State<_Connect> {
   Future<void> _reconnect(Map<String, dynamic> last) async {
     final id = last['id'] as String, name = last['name'] as String;
     if (last['kind'] == 'wifi') return _wifi();
+    if (last['kind'] == 'tribot') {
+      _triHost.text = id;
+      return _tribot();
+    }
     if (last['kind'] == 'serial') return _openPort(id);
     await _allowBluetooth([]);
     await _connectBluetooth(id, name, last['kind'] == 'classic');
@@ -199,6 +205,9 @@ class _ConnectState extends State<_Connect> {
 
   Future<void> _openPort(String port) => _open('Opening $port…', () => connectSerial(port),
       remember: {'kind': 'serial', 'id': port, 'name': port});
+
+  Future<void> _tribot() => _open('Connecting to the TriBot…', () => connectTriBot(_triHost.text.trim()),
+      remember: {'kind': 'tribot', 'id': _triHost.text.trim(), 'name': 'ZAN TriBot'});
 
   Future<void> _wifi() async {
     final host = _host.text.trim();
@@ -240,6 +249,9 @@ class _ConnectState extends State<_Connect> {
             _row(Icons.history, 'Reconnect', last['name'] as String, () => _reconnect(last)),
           _row(Icons.bluetooth, 'Connect Bluetooth', classicSupported ? 'For HC-05, HC-06, HM-10 or ESP32' : 'For HM-10 or ESP32 (Bluetooth LE)', _bluetooth),
           _row(Icons.wifi, 'Connect Wi-Fi', 'For ESP8266 / ESP32 robots', () => setState(() => _step = _Step.wifi)),
+          if (triBotSupported)
+            _row(Icons.smart_toy_outlined, 'Connect ZAN TriBot', 'RC car and line follower over its Wi-Fi',
+                () => setState(() => _step = _Step.tribot)),
           if (serialSupported)
             _row(Icons.usb, 'Connect COM port', 'For an HC-05 paired with this computer',
                 () => kIsWeb ? _open('Choose the port…', connectSerial) : setState(() => _step = _Step.ports)),
@@ -252,6 +264,13 @@ class _ConnectState extends State<_Connect> {
             _row(Icons.bluetooth, d.name, d.classic ? 'Bluetooth' : 'Bluetooth LE',
                 () => _connectBluetooth(d.id, d.name, d.classic)),
           OutlinedButton(onPressed: _bluetooth, child: const Text('Scan again')),
+        ];
+      case _Step.tribot:
+        return [
+          const Text('1. Join the robot’s Wi-Fi (its name starts with ZAN-TriBot).\n2. Come back and tap Connect.'),
+          TextField(controller: _triHost, decoration: const InputDecoration(labelText: 'IP address', border: OutlineInputBorder())),
+          FilledButton(onPressed: _tribot, child: const Text('Connect')),
+          const Text('No answer on a phone? Turn mobile data off while using the robot’s Wi-Fi.', style: TextStyle(color: muted, fontSize: 12)),
         ];
       case _Step.ports:
         List<String> ports;
@@ -298,11 +317,11 @@ Future<void> showSettings(BuildContext context, AppModel model, String group) {
           Row(children: [
             Expanded(child: Text(commandNames[e.key]!)),
             SizedBox(
-              width: 96,
+              width: e.key == 'levels' ? 150 : 96,
               child: TextFormField(
                 key: ValueKey('${e.key}-$version'),
                 initialValue: e.value,
-                maxLength: 8,
+                maxLength: e.key == 'levels' ? 16 : 8,
                 textAlign: TextAlign.center,
                 decoration: const InputDecoration(counterText: '', isDense: true, border: OutlineInputBorder()),
                 onChanged: (v) => model.setCommand(group, e.key, v),

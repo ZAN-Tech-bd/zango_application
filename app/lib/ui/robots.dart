@@ -81,7 +81,8 @@ void _around(Canvas c, Offset pivot, double degrees, VoidCallback draw) {
 // ================= RC car, seen from above =================
 class CarArena extends StatelessWidget {
   const CarArena({super.key, required this.direction, required this.speed, required this.front, required this.rear, required this.hazard});
-  final String direction, speed;
+  final String direction;
+  final int speed; // 0..10
   final bool front, rear, hazard;
 
   @override
@@ -96,7 +97,8 @@ class CarArena extends StatelessWidget {
 class _CarPainter extends CustomPainter {
   _CarPainter(this.clock, this.dir, this.speed, this.front, this.rear, this.hazard) : super(repaint: clock);
   final ValueNotifier<double> clock;
-  final String dir, speed;
+  final String dir;
+  final int speed;
   final bool front, rear, hazard;
 
   // shift y, turn degrees, road x, road y
@@ -110,7 +112,7 @@ class _CarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final t = clock.value;
     final m = _moves[dir]!;
-    final rate = {'low': 80.0, 'med': 160.0, 'turbo': 280.0}[speed]!;
+    final rate = speed * 28.0;
     final grid = Paint()..color = const Color(0x12FFFFFF)..strokeWidth = 2;
     for (var x = (m[2] * t * rate) % 32; x < size.width; x += 32) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);

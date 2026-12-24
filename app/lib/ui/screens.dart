@@ -20,6 +20,7 @@ class AppInfo {
 const apps = [
   AppInfo('car', 'RC Car', 'RC Car', 'Drive & steer', 'car'),
   AppInfo('dog', 'Robo Dog', 'Robo Dog', 'Walk & dance', 'dog'),
+  AppInfo('lfr', 'LFR', 'Line Follower', 'Tune & calibrate', 'lfr'),
   AppInfo('voice', 'Voice', 'Voice Assistant', 'Talk & control', 'mic'),
 ];
 
@@ -152,12 +153,20 @@ class _CarScreenState extends State<CarScreen> {
         child: Column(children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             _badge(m.horn ? 'BEEP BEEP!' : m.carDir == 's' ? 'STOPPED' : commandNames[m.carDir]!.toUpperCase()),
-            _badge(m.speed.toUpperCase()),
+            _badge(m.stickSpeed ? '${(m.stickLevel ?? 0) * 10}%' : m.speed.isEmpty ? '${m.speedLevel * 10}%' : m.speed.toUpperCase()),
           ]),
           Expanded(
             child: CarArena(
-                direction: m.carDir, speed: m.speed,
+                direction: m.carDir, speed: m.stickSpeed ? m.stickLevel ?? m.speedLevel : m.speedLevel,
                 front: m.lamps['front']!, rear: m.lamps['rear']!, hazard: m.lamps['hazard']!),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(spacing: 6, children: [
+              _option('twoSticks', Icons.gamepad_outlined, '2 Sticks', m.twoSticks),
+              _option('speedBar', Icons.linear_scale, 'Speed bar', m.speedBar),
+              _option('stickSpeed', Icons.speed, 'Stick speed', m.stickSpeed),
+            ]),
           ),
         ]),
       );
@@ -174,9 +183,52 @@ class _CarScreenState extends State<CarScreen> {
         ),
       );
 
-  Widget _speed(double height) => Segmented(
-      options: const {'low': 'Low', 'med': 'Med', 'turbo': 'Turbo'},
-      selected: m.speed, onSelect: m.setSpeed, height: height, dark: true);
+  /// An on/off switch for the way the car is driven, shown on the arena.
+  Widget _option(String key, IconData icon, String label, bool on) => Semantics(
+        button: true,
+        toggled: on,
+        child: GestureDetector(
+          onTap: () => m.setCarOption(key, !on),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(color: on ? emeraldContainer : const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(99)),
+            child: Row(spacing: 4, children: [
+              Icon(icon, size: 15, color: on ? onEmerald : Colors.white),
+              Text(label, style: TextStyle(color: on ? onEmerald : Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _speed(double height) {
+    if (!m.speedBar && !m.stickSpeed) {
+      return Segmented(
+          options: const {'low': 'Low', 'med': 'Med', 'turbo': 'Turbo'},
+          selected: m.speed, onSelect: m.setSpeed, height: height, dark: true);
+    }
+    final level = m.stickSpeed ? m.stickLevel ?? 0 : m.speedLevel;
+    return Container(
+      height: height + 8,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(color: low, borderRadius: BorderRadius.circular(16)),
+      child: Row(spacing: 8, children: [
+        const Icon(Icons.speed, size: 20),
+        Expanded(
+          // With stick speed on, the bar only shows how fast the car is going.
+          child: m.stickSpeed
+              ? LinearProgressIndicator(value: level / 10, minHeight: 10, borderRadius: BorderRadius.circular(99), color: red)
+              : SliderTheme(
+                  data: const SliderThemeData(trackHeight: 10, activeTrackColor: navy, thumbColor: red),
+                  child: Slider(
+                    value: level.toDouble(), max: 10, divisions: 10, label: '${level * 10}%',
+                    onChanged: (v) => m.setSpeedLevel(v.round()),
+                  ),
+                ),
+        ),
+        Text('${level * 10}%', style: const TextStyle(fontWeight: FontWeight.w800)),
+      ]),
+    );
+  }
 
   Widget _actions(double height, bool labels) {
     Widget lamp(String key, IconData icon, String label) => TileButton(
@@ -222,12 +274,48 @@ class _CarScreenState extends State<CarScreen> {
 
   Widget _hand(double size) => _round(Icons.swap_horiz, 'Hand', low, muted, m.toggleHand, size);
 
-  Widget _stick(double size) => Joystick(size: size, ways: 8, direction: m.carDir, onChanged: m.drive);
+  Widget _stick(double size) => Joystick(
+      size: size, ways: 8, direction: m.carDir,
+      // With stick speed on, the push distance also counts.
+      onChanged: m.stickSpeed ? (_) {} : m.drive,
+      onPower: m.stickSpeed ? (d, p) => m.drive(d, power: p) : null);
+
+  Widget _throttleStick(double size) => Joystick(
+      key: const ValueKey('throttle'), label: 'Forward and back', size: size, ways: 4, axis: Axis.vertical,
+      direction: m.carDir.startsWith('f') ? 'f' : m.carDir.startsWith('b') ? 'b' : 's',
+      onChanged: (_) {}, onPower: m.throttle);
+
+  Widget _steerStick(double size) => Joystick(
+      key: const ValueKey('steer'), label: 'Left and right', size: size, ways: 4, axis: Axis.horizontal,
+      direction: m.carDir.endsWith('l') ? 'l' : m.carDir.endsWith('r') ? 'r' : 's',
+      onChanged: (_) {}, onPower: m.steer);
 
   @override
   Widget build(BuildContext context) {
     final sideways = isSideways(MediaQuery.sizeOf(context));
     return LayoutBuilder(builder: (context, box) {
+      if (sideways && m.twoSticks) {
+        // One stick under each thumb.
+        final size = math.max(110.0, math.min(box.maxHeight * .6, math.min(box.maxWidth * .26, 200.0)));
+        Widget side(Widget stick) => Align(alignment: Alignment.bottomCenter, child: stick);
+        final sticks = [side(_throttleStick(size)), side(_steerStick(size))];
+        if (m.leftHanded) sticks.insert(0, sticks.removeLast());
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+            sticks[0],
+            Expanded(
+              child: Column(spacing: 6, children: [
+                Expanded(child: _arena()),
+                _speed(30),
+                _actions(40, box.maxWidth > 700),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [_stop(52), _hand(52)]),
+              ]),
+            ),
+            sticks[1],
+          ]),
+        );
+      }
       if (sideways) {
         // Gamepad: stick under one thumb, STOP under the other.
         final stick = Align(alignment: Alignment.bottomCenter, child: _stick(math.max(120, math.min(box.maxHeight * .65, math.min(box.maxWidth * .3, 210)))));
@@ -251,11 +339,12 @@ class _CarScreenState extends State<CarScreen> {
       // Leave room for the two round buttons and the screen padding.
       final room = width - 58 - 62 - 48;
       final stickSize = math.max(120.0, [wide ? 250.0 : 230.0, width * .56, room, box.maxHeight * (wide ? .42 : .34)].reduce(math.min));
-      final padRow = [
-        _hand(58),
-        _stick(stickSize),
-        _stop(62),
-      ];
+      // Two sticks share the width with STOP and Hand between them.
+      final twin = math.max(100.0, [wide ? 200.0 : 190.0, (math.min(width, wide ? 440.0 : width) - 62 - 48) / 2, box.maxHeight * (wide ? .42 : .3)].reduce(math.min));
+      final middle = Column(spacing: 8, mainAxisSize: MainAxisSize.min, children: [_stop(62), _hand(52)]);
+      final padRow = m.twoSticks
+          ? [_steerStick(twin), middle, _throttleStick(twin)]
+          : [_hand(58), _stick(stickSize), _stop(62)];
       final controller = Column(mainAxisAlignment: MainAxisAlignment.end, mainAxisSize: MainAxisSize.min, spacing: compact ? 6 : 10, children: [
         _speed(compact ? 30 : 38),
         _actions(compact ? 44 : 54, true),

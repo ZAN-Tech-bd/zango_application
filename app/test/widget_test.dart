@@ -94,7 +94,7 @@ void main() {
       await tester.pump();
       for (final monitor in [false, true]) {
         if (m.monitorOpen != monitor) m.toggleMonitor();
-        for (final page in ['RC Car', 'Robo Dog', 'Voice', 'Hub']) {
+        for (final page in ['RC Car', 'Robo Dog', 'LFR', 'Voice', 'Hub']) {
           await tester.tap(find.text(page).last);
           await tester.pump(const Duration(milliseconds: 400));
           expect(tester.takeException(), isNull, reason: '$page, monitor $monitor');
@@ -115,7 +115,7 @@ void main() {
       final m = await newModel();
       await tester.pumpWidget(ZanGoApp(model: m));
       m.toggleMonitor();
-      for (final page in ['RC Car', 'Robo Dog', 'Voice', 'Hub']) {
+      for (final page in ['RC Car', 'Robo Dog', 'LFR', 'Voice', 'Hub']) {
         await tester.tap(find.text(page).last);
         await tester.pump(const Duration(milliseconds: 400));
         expect(tester.takeException(), isNull, reason: page);
@@ -124,6 +124,67 @@ void main() {
       m.dispose();
     });
   }
+
+  const options = ['twoSticks', 'speedBar', 'stickSpeed'];
+  for (final entry in {...sizes, 'sideways small': const Size(640, 340)}.entries) {
+    testWidgets('every car control mode fits a ${entry.key}', (tester) async {
+      tester.view.physicalSize = entry.value;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final m = await newModel();
+      await tester.pumpWidget(ZanGoApp(model: m));
+      await tester.tap(find.text('RC Car').last);
+      await tester.pump(const Duration(milliseconds: 400));
+      for (var mode = 0; mode < 8; mode++) {
+        for (var i = 0; i < 3; i++) {
+          m.setCarOption(options[i], mode & (1 << i) != 0);
+        }
+        for (final monitor in [false, true]) {
+          if (m.monitorOpen != monitor) m.toggleMonitor();
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(tester.takeException(), isNull, reason: 'mode $mode, monitor $monitor');
+        }
+      }
+      await tester.pumpWidget(const SizedBox());
+      m.dispose();
+    });
+  }
+
+  testWidgets('the car is drawn at every speed', (tester) async {
+    final m = await newModel();
+    await tester.pumpWidget(ZanGoApp(model: m));
+    await tester.tap(find.text('RC Car').last);
+    await tester.pump(const Duration(milliseconds: 400));
+    m.setCarOption('speedBar', true);
+    for (var level = 0; level <= 10; level++) {
+      m.setSpeedLevel(level);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull, reason: 'speed level $level');
+    }
+    await tester.pumpWidget(const SizedBox());
+    m.dispose();
+  });
+
+  testWidgets('both thumbs can drive with two sticks', (tester) async {
+    final m = await newModel();
+    m.setCarOption('twoSticks', true);
+    await tester.pumpWidget(ZanGoApp(model: m));
+    await tester.tap(find.text('RC Car').last);
+    await tester.pump(const Duration(milliseconds: 400));
+    m.clearLogs();
+    final throttle = tester.getCenter(find.byKey(const ValueKey('throttle')));
+    final steer = tester.getCenter(find.byKey(const ValueKey('steer')));
+    final left = await tester.startGesture(throttle);
+    final right = await tester.startGesture(steer);
+    await left.moveTo(throttle + const Offset(0, -60));
+    await right.moveTo(steer + const Offset(-60, 0));
+    await left.up();
+    await right.up();
+    await tester.pump();
+    expect(sent(m), 'F G L S');
+    await tester.pumpWidget(const SizedBox());
+    m.dispose();
+  });
 
   testWidgets('dragging the joystick drives, letting go stops', (tester) async {
     final m = await newModel();

@@ -15,6 +15,11 @@ const Map<String, Map<String, String>> defaultCommands = {
     'low': '3', 'med': '6', 'turbo': 'q',
     'frontOn': 'W', 'frontOff': 'w', 'rearOn': 'U', 'rearOff': 'u',
     'hornOn': 'V', 'hornOff': 'v', 'hazardOn': 'X', 'hazardOff': 'x',
+    'levels': '0123456789q',
+  },
+  'lfr': {
+    'go': 'GO', 'halt': 'STOP', 'cal': 'CAL', 'get': 'GET', 'save': 'SAVE', 'reset': 'RESET',
+    'kp': 'KP=', 'ki': 'KI=', 'kd': 'KD=', 'speed': 'SPD=', 'spinSpeed': 'SPIN=',
   },
   'dog': {
     'f': 'F', 'b': 'B', 'l': 'L', 'r': 'R', 's': 'S', 'mode': 'M',
@@ -38,7 +43,28 @@ const Map<String, String> commandNames = {
   'crouch': 'Crouch', 'bow': 'Play Bow', 'moon': 'Moonwalk', 'spin': 'Spin', 'bounce': 'Happy Bounce',
   'lightOn': 'Light on', 'lightOff': 'Light off', 'fanOn': 'Fan on', 'fanOff': 'Fan off',
   'plugOn': 'Plug on', 'plugOff': 'Plug off',
+  'levels': 'Speed 0% to 100%',
+  'go': 'Start line following', 'halt': 'Stop line following', 'cal': 'Calibrate sensors',
+  'get': 'Read values', 'save': 'Save in robot', 'reset': 'Default values',
+  'kp': 'Kp', 'ki': 'Ki', 'kd': 'Kd', 'speed': 'Speed', 'spinSpeed': 'Spin speed',
 };
+
+/// One tunable line follower number. The ranges match the ZAN TriBot firmware.
+class Tune {
+  const Tune(this.key, this.name, this.min, this.max, this.step, this.initial, this.digits, this.code);
+  final String key, name, code;
+  final double min, max, step, initial;
+  final int digits;
+  String format(double v) => v.toStringAsFixed(digits);
+}
+
+const tunes = [
+  Tune('kp', 'Kp  (turn power)', 0, 3, .1, 1, 2, 'LFR_KP_DEFAULT'),
+  Tune('ki', 'Ki  (drift fix)', 0, 1, .01, 0, 2, 'LFR_KI_DEFAULT'),
+  Tune('kd', 'Kd  (smoothing)', 0, 3, .1, 1, 2, 'LFR_KD_DEFAULT'),
+  Tune('speed', 'Speed', 60, 255, 5, 160, 0, 'LFR_SPEED_DEFAULT'),
+  Tune('spin', 'Spin when line is lost', 80, 255, 5, 180, 0, 'LFR_SPIN_DEFAULT'),
+];
 
 /// Tricks that the current ZAN-Quad firmware does not have yet.
 const Set<String> needsFirmware = {'crouch', 'bow', 'moon', 'spin', 'bounce'};
@@ -98,7 +124,26 @@ class AppModel extends ChangeNotifier {
 
   // RC car
   String carDir = 's';
-  String speed = 'med';
+
+  /// 0 (stopped) to 10 (full speed). Low, Med and Turbo are 3, 6 and 10.
+  int speedLevel = 6;
+  static const presets = {'low': 3, 'med': 6, 'turbo': 10};
+  String get speed => presets.entries.where((e) => e.value == speedLevel).map((e) => e.key).firstOrNull ?? '';
+  bool twoSticks = false;
+  bool speedBar = false;
+
+  /// The further the stick is pushed, the faster the car goes.
+  bool stickSpeed = false;
+  int? stickLevel; // level last sent because of the stick
+  String _throttle = '', _steer = '';
+  double _throttlePower = 0, _steerPower = 0;
+
+  // Line follower
+  final Map<String, double> tuning = {for (final t in tunes) t.key: t.initial};
+  bool lfrRunning = false;
+
+  /// Sensor readings from the robot, each 0..1 (1 = on the line).
+  final ValueNotifier<List<double>> sensors = ValueNotifier(const []);
   bool horn = false;
   final Map<String, bool> lamps = {'front': false, 'rear': false, 'hazard': false};
 
@@ -134,6 +179,12 @@ class AppModel extends ChangeNotifier {
       // Unreadable settings: keep the defaults.
     }
     monitorOpen = _prefs.getBool('monitor') ?? false;
+    twoSticks = _prefs.getBool('twoSticks') ?? false;
+    speedBar = _prefs.getBool('speedBar') ?? false;
+    stickSpeed = _prefs.getBool('stickSpeed') ?? false;
+    for (final t in tunes) {
+      tuning[t.key] = (_prefs.getDouble('lfr.${t.key}') ?? t.initial).clamp(t.min, t.max);
+    }
     leftHanded = _prefs.getBool('lefty') ?? false;
   }
 
@@ -180,7 +231,7 @@ class AppModel extends ChangeNotifier {
     notifyListeners(); // every button press that sends also changes the screen
     if (data.isEmpty) return;
     final target = link;
-    addLog('TX', data, target == null ? '$label · offline' : label);
+    addLog('TX', data.trim(), target == null ? '$label · offline' : label);
     if (target == null) return;
     // One write at a time, so that bytes arrive in the order they were pressed.
     _sendQueue = _sendQueue.then((_) => target.send(data)).catchError((Object e) {
@@ -195,6 +246,12 @@ class AppModel extends ChangeNotifier {
     if (line.contains('MODE: AUTONOMOUS')) dogMode = 'auto';
     if (line.contains('MODE: MANUAL')) dogMode = 'manual';
     if (line.contains('MODE:')) notifyListeners();
+    if (line.startsWith('MODE: ')) {
+      final following = line.endsWith('LFR');
+      if (following != lfrRunning && (following || line.endsWith('RC'))) lfrRunning = following;
+    }
+    if (line.startsWith('IR:')) _readSensors(line.substring(3));
+    if (line.startsWith('PID:')) _readTuning(line.substring(4));
     addLog('RX', line, '');
   }
 
@@ -252,21 +309,82 @@ class AppModel extends ChangeNotifier {
   String _cmd(String group, String key) => commands[group]![key]!;
 
   // ---------- RC car ----------
-  void drive(String d) {
-    if (d == carDir) return;
+  /// [power] is how far the stick is pushed (0..1), used with [stickSpeed].
+  void drive(String d, {double? power}) {
+    var faster = false;
+    if (stickSpeed && d != 's' && power != null) {
+      final level = (power * 10).ceil().clamp(1, 10);
+      if (level != stickLevel) {
+        stickLevel = level;
+        faster = true;
+        _sendLevel(level); // before the direction, so the car starts at the right speed
+      }
+    }
+    if (d == 's') stickLevel = null;
+    // Many car sketches only use a new speed with the next direction, so repeat it.
+    if (d == carDir && !faster) return;
     carDir = d;
     send(_cmd('car', d), commandNames[d]!);
   }
 
+  /// Left stick of the two-stick layout: 'f', 'b' or '' (released).
+  void throttle(String v, double power) {
+    _throttle = v == 's' ? '' : v;
+    _throttlePower = power;
+    _driveSticks();
+  }
+
+  /// Right stick of the two-stick layout: 'l', 'r' or '' (released).
+  void steer(String h, double power) {
+    _steer = h == 's' ? '' : h;
+    _steerPower = power;
+    _driveSticks();
+  }
+
+  void _driveSticks() {
+    final d = '$_throttle$_steer';
+    drive(d.isEmpty ? 's' : d, power: _throttle.isNotEmpty ? _throttlePower : _steerPower);
+    notifyListeners();
+  }
+
   /// Always sends Stop, even if the app thinks the car is already stopped.
   void stopCar() {
+    _throttle = _steer = '';
+    stickLevel = null;
     carDir = 's';
     send(_cmd('car', 's'), commandNames['s']!);
   }
 
   void setSpeed(String value) {
-    speed = value;
+    speedLevel = presets[value]!;
     send(_cmd('car', value), commandNames[value]!);
+  }
+
+  /// Speed bar.
+  void setSpeedLevel(int level) {
+    if (level == speedLevel) return;
+    speedLevel = level;
+    _sendLevel(level);
+    if (carDir != 's') send(_cmd('car', carDir), commandNames[carDir]!);
+  }
+
+  void _sendLevel(int level) {
+    final chars = _cmd('car', 'levels');
+    if (chars.isEmpty) return;
+    final i = (level * (chars.length - 1) / 10).round();
+    send(chars[i], 'Speed ${level * 10}%');
+  }
+
+  void setCarOption(String option, bool on) {
+    stopCar();
+    if (option == 'twoSticks') twoSticks = on;
+    if (option == 'speedBar') speedBar = on;
+    if (option == 'stickSpeed') {
+      stickSpeed = on;
+      if (!on) _sendLevel(speedLevel); // back to the chosen speed
+    }
+    _prefs.setBool(option, on);
+    notifyListeners();
   }
 
   void setLamp(String lamp, bool on) {
@@ -311,6 +429,7 @@ class AppModel extends ChangeNotifier {
 
   void dogWalk(String d) {
     if (d == 's') return dogStop();
+    if (d == dogDir) return;
     dogDir = d;
     posture = '';
     _dogModeTo('manual');
@@ -355,6 +474,67 @@ class AppModel extends ChangeNotifier {
     }
   }
 
+  // ---------- Line follower ----------
+  /// The robot reads commands line by line.
+  void _lfr(String key, [String value = '']) => send('${_cmd('lfr', key)}$value\n', commandNames[key]!);
+
+  void lfrStart() {
+    lfrRunning = true;
+    _lfr('go');
+  }
+
+  void lfrStop() {
+    lfrRunning = false;
+    _lfr('halt');
+  }
+
+  void lfrCommand(String key) => _lfr(key);
+
+  /// Moves a slider without sending anything yet.
+  void previewTune(Tune t, double value) {
+    tuning[t.key] = double.parse(value.clamp(t.min, t.max).toStringAsFixed(t.digits));
+    notifyListeners();
+  }
+
+  void setTune(Tune t, double value) {
+    previewTune(t, value);
+    _prefs.setDouble('lfr.${t.key}', tuning[t.key]!);
+    _lfr(t.key == 'spin' ? 'spinSpeed' : t.key, t.format(tuning[t.key]!));
+  }
+
+  void _readSensors(String text) {
+    final body = text.trim();
+    final List<double> raw = RegExp(r'^[01]+$').hasMatch(body)
+        ? [for (final c in body.split('')) c == '1' ? 1.0 : 0.0]
+        : [for (final part in body.split(',')) double.tryParse(part.trim()) ?? 0];
+    if (raw.isEmpty || raw.length > 16) return;
+    final top = raw.reduce(math.max);
+    final full = top > 1023 ? 4095.0 : top > 1 ? 1023.0 : 1.0; // ESP32, Arduino or digital
+    sensors.value = [for (final v in raw) (v / full).clamp(0.0, 1.0)];
+  }
+
+  /// "PID:kp=1.0,ki=0,kd=1.0,speed=160,spin=180" sent by the robot.
+  void _readTuning(String text) {
+    for (final pair in text.split(',')) {
+      final parts = pair.split('=');
+      final value = parts.length == 2 ? double.tryParse(parts[1].trim()) : null;
+      if (value == null || !value.isFinite) continue;
+      for (final t in tunes) {
+        if (t.key == parts[0].trim()) {
+          tuning[t.key] = value.clamp(t.min, t.max);
+          _prefs.setDouble('lfr.${t.key}', tuning[t.key]!);
+        }
+      }
+    }
+    notifyListeners();
+  }
+
+  /// The current values as lines to paste into an Arduino sketch.
+  String arduinoCode() => [
+        '// Line follower values tuned with ZanGo (paste into config.h)',
+        for (final t in tunes) '#define ${t.code} ${t.format(tuning[t.key]!)}',
+      ].join('\n');
+
   // ---------- voice ----------
   /// Runs a spoken command and returns what was done, or null if not understood.
   String? runVoice(String text) {
@@ -366,6 +546,7 @@ class AppModel extends ChangeNotifier {
       _pulse?.cancel();
       stopCar();
       dogStop();
+      if (lfrRunning) lfrStop();
       return 'All robots stopped safely.';
     }
     if (has(r'head ?lights?') && on != off) {
@@ -412,7 +593,9 @@ class AppModel extends ChangeNotifier {
   void stopAll() {
     _pulse?.cancel();
     if (horn) setHorn(false);
+    _throttle = _steer = '';
     if (carDir != 's') drive('s');
+    if (lfrRunning) lfrStop();
     if (dogDir != 's') dogStop();
     notifyListeners();
   }

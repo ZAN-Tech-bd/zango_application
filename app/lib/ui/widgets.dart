@@ -149,7 +149,14 @@ class Segmented extends StatelessWidget {
 
 /// Game-style stick. Drag from the middle, let go to stop.
 class Joystick extends StatefulWidget {
-  const Joystick({super.key, required this.size, required this.ways, required this.direction, required this.onChanged});
+  const Joystick({super.key, required this.size, required this.ways, required this.direction, required this.onChanged, this.axis, this.onPower, this.label = 'Joystick'});
+
+  /// Lock the stick to one axis; null moves freely.
+  final Axis? axis;
+
+  /// Also report how far the stick is pushed (0..1), in steps of 10%.
+  final void Function(String direction, double power)? onPower;
+  final String label;
   final double size;
   final int ways;
 
@@ -165,6 +172,7 @@ class _JoystickState extends State<Joystick> {
   Offset? _drag;
   int? _pointer;
   String _last = 's';
+  int _step = 0;
 
   static const _vectors = {
     's': Offset.zero, 'f': Offset(0, -1), 'b': Offset(0, 1), 'l': Offset(-1, 0), 'r': Offset(1, 0),
@@ -174,14 +182,22 @@ class _JoystickState extends State<Joystick> {
   void _move(Offset local) {
     final radius = widget.size / 2;
     var offset = local - Offset(radius, radius);
+    if (widget.axis == Axis.vertical) offset = Offset(0, offset.dy);
+    if (widget.axis == Axis.horizontal) offset = Offset(offset.dx, 0);
     final max = radius * .56;
     if (offset.distance > max) offset = offset / offset.distance * max;
     final d = directionFor(offset.dx / max, offset.dy / max, widget.ways, previous: _last);
     setState(() => _drag = offset);
-    if (d != _last) {
+    // 0 at the edge of the dead zone, 1 when pushed all the way.
+    final power = d == 's' ? 0.0 : ((offset.distance / max - .31) / .69).clamp(0.0, 1.0);
+    final step = (power * 10).ceil();
+    final turned = d != _last;
+    if (turned) HapticFeedback.selectionClick();
+    if (turned || (widget.onPower != null && step != _step)) {
       _last = d;
-      HapticFeedback.selectionClick();
+      _step = step;
       widget.onChanged(d);
+      widget.onPower?.call(d, power);
     }
   }
 
@@ -191,7 +207,9 @@ class _JoystickState extends State<Joystick> {
     setState(() => _drag = null);
     if (_last != 's') {
       _last = 's';
+      _step = 0;
       widget.onChanged('s');
+      widget.onPower?.call('s', 0);
     }
   }
 
@@ -201,7 +219,7 @@ class _JoystickState extends State<Joystick> {
     final knob = _drag ?? (_vectors[widget.direction] ?? Offset.zero) * (size * .28);
     Widget arrow(Alignment a, IconData icon) => Align(alignment: a, child: Icon(icon, color: cobalt, size: size * .15));
     return Semantics(
-      label: 'Joystick',
+      label: widget.label,
       // The gesture detector claims the drag so that a scrolling page does not steal it.
       child: GestureDetector(
         onVerticalDragStart: (_) {},
@@ -226,10 +244,14 @@ class _JoystickState extends State<Joystick> {
               boxShadow: [BoxShadow(color: Color(0x220B1F44), blurRadius: 20, offset: Offset(0, 8))],
             ),
             child: Stack(children: [
-              arrow(Alignment.topCenter, Icons.keyboard_arrow_up),
-              arrow(Alignment.bottomCenter, Icons.keyboard_arrow_down),
-              arrow(Alignment.centerLeft, Icons.keyboard_arrow_left),
-              arrow(Alignment.centerRight, Icons.keyboard_arrow_right),
+              if (widget.axis != Axis.horizontal) ...[
+                arrow(Alignment.topCenter, Icons.keyboard_arrow_up),
+                arrow(Alignment.bottomCenter, Icons.keyboard_arrow_down),
+              ],
+              if (widget.axis != Axis.vertical) ...[
+                arrow(Alignment.centerLeft, Icons.keyboard_arrow_left),
+                arrow(Alignment.centerRight, Icons.keyboard_arrow_right),
+              ],
               Center(
                 child: Transform.translate(
                   offset: knob,
@@ -255,8 +277,11 @@ class _JoystickState extends State<Joystick> {
   void dispose() {
     // Leaving the screen while holding the stick must still stop the robot.
     if (_last != 's') {
-      final stop = widget.onChanged;
-      WidgetsBinding.instance.addPostFrameCallback((_) => stop('s'));
+      final stop = widget.onChanged, power = widget.onPower;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        stop('s');
+        power?.call('s', 0);
+      });
     }
     super.dispose();
   }

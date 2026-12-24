@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'model.dart';
+import 'ui/lfr.dart';
 import 'ui/screens.dart';
 import 'ui/sheets.dart';
 import 'ui/widgets.dart';
@@ -39,6 +40,9 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
   String _page = 'hub';
   bool _tall = false;
+
+  /// Lines frozen on screen while the monitor is paused.
+  List<LogLine>? _frozen;
   final _raw = TextEditingController();
   final Set<String> _held = {};
 
@@ -165,7 +169,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     }
 
     Widget small(IconData icon, String tip, VoidCallback onTap) =>
-        IconButton(tooltip: tip, visualDensity: VisualDensity.compact, iconSize: 18, onPressed: onTap, icon: Icon(icon));
+        IconButton(
+            tooltip: tip,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 36),
+            style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            iconSize: 18,
+            onPressed: onTap,
+            icon: Icon(icon));
     String two(int n) => n.toString().padLeft(2, '0');
 
     return Material(
@@ -177,8 +188,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           Row(children: [
             const Icon(Icons.terminal, size: 18),
             const SizedBox(width: 6),
-            const Expanded(child: Text('Serial Monitor', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
-            small(Icons.delete_outline, 'Clear', m.clearLogs),
+            const Expanded(child: Text('Serial Monitor', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
+            small(_frozen == null ? Icons.pause : Icons.play_arrow, _frozen == null ? 'Pause' : 'Resume',
+                () => setState(() => _frozen = _frozen == null ? [...m.logs] : null)),
+            small(Icons.delete_outline, 'Clear', () {
+              _frozen = null;
+              m.clearLogs();
+              setState(() {});
+            }),
             if (!side) small(_tall ? Icons.expand_more : Icons.expand_less, _tall ? 'Shrink' : 'Expand', () => setState(() => _tall = !_tall)),
             small(Icons.close, 'Close monitor', m.toggleMonitor),
           ]),
@@ -189,13 +206,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: ListenableBuilder(
                 listenable: m.logTick,
-                builder: (context, _) => m.logs.isEmpty
+                builder: (context, _) => (_frozen ?? m.logs).isEmpty
                   ? const Text('No data yet. Press any button.', style: TextStyle(color: Color(0xFFFFC9A8), fontSize: 12))
                   : ListView.builder(
                       reverse: true, // newest line stays in view
-                      itemCount: m.logs.length,
+                      itemCount: (_frozen ?? m.logs).length,
                       itemBuilder: (context, i) {
-                        final l = m.logs[m.logs.length - 1 - i];
+                        final lines = _frozen ?? m.logs;
+                        final l = lines[lines.length - 1 - i];
                         final color = switch (l.dir) { 'TX' => const Color(0xFF8FB0FF), 'RX' => emeraldContainer, _ => const Color(0xFFFFC9A8) };
                         return Text.rich(
                           TextSpan(children: [
@@ -229,6 +247,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         'car' => CarScreen(model: m),
         'dog' => DogScreen(model: m),
         'voice' => VoiceScreen(model: m),
+        'lfr' => LfrScreen(model: m),
         _ => HubScreen(onOpen: _go),
       };
 

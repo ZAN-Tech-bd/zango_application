@@ -22,6 +22,10 @@ extension type _Port(JSObject _) implements JSObject {
 
 bool get serialSupported => (web.window.navigator as JSObject).has('serial');
 
+/// Browsers block the TriBot's plain HTTP address, so this is for the installed apps.
+bool get triBotSupported => false;
+Future<Link> connectTriBot(String host) => throw UnsupportedError('Use the installed app for the TriBot');
+
 /// The browser shows its own port list.
 List<String> serialPorts() => const [];
 

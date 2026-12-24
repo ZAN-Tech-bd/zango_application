@@ -1,4 +1,10 @@
-ZanGo — ZAN Tech robot controller (RC car, robot dog, voice and smart home).
+ZanGo — ZAN Tech robot controller (RC car, robot dog, line follower, voice and smart home).
+
+**New in 1.1.0**
+- RC car: two-joystick layout, speed bar, and speed that follows how far the stick is pushed.
+- Line follower screen: start/stop, live sensors, Kp/Ki/Kd and speed tuning, save in the robot, copy as Arduino code. Robot code is in the `firmware` folder of the repository.
+- Connect ZAN TriBot over its Wi-Fi (installed apps, not the web version).
+- Pause button in the serial monitor. iPhone package added.
 
 | Your device | File |
 |---|---|
@@ -19,5 +25,5 @@ Apple only installs apps that are signed. This file is not signed, so install it
 - Android 7.0 or newer. The APKs are signed with a temporary test key: remove the old app before installing a newer version.
 - The computer apps are not code-signed. Windows: *More info → Run anyway*. Mac: *System Settings → Privacy & Security → Open Anyway*.
 - HC-05 / HC-06: Android connects directly; on a computer pair it first, then use *Connect COM port*.
-- Wi-Fi robots need a WebSocket server on port 81.
+- Wi-Fi robots need a WebSocket server on port 81 (the ZAN TriBot works as it is).
 - These builds pass automated tests and a start-up check. They have not yet been tried with a real robot.
