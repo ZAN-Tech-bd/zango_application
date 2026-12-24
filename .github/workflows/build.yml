@@ -128,7 +128,8 @@ jobs:
 
   macos:
     needs: test
-    runs-on: macos-latest
+    # Apple-silicon runners are often full; the build is universal on either kind.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - run: bash ../.github/flutter.sh
