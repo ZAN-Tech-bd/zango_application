@@ -48,9 +48,9 @@ Future<void> showConnect(BuildContext context, AppModel model) =>
 
 enum _Step { choose, bluetooth, wifi, ports }
 
-/// Only phones ask for Bluetooth permission from inside the app.
+/// Android asks from inside the app; iOS shows its own prompt.
 Future<void> _allowBluetooth(List<Permission> extra) async {
-  if (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS) return;
+  if (defaultTargetPlatform != TargetPlatform.android) return;
   await [Permission.bluetoothScan, Permission.bluetoothConnect, ...extra].request();
 }
 
