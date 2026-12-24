@@ -114,6 +114,32 @@ Pre-built releases are listed in `.github/release-notes.md`.
 
 ---
 
+## 🎯 Use cases
+
+| Use case | What you do |
+|----------|-------------|
+| Drive an RC car | Connect over Bluetooth/Wi-Fi/Serial, steer with joystick or tilt, set speed, flash lights/horn, stop safely. |
+| Walk & dance a robo dog | Use the 4-way joystick to walk, pick postures (Stand/Crouch/Play Bow), run tricks (Wave/Sit/Dance/Moon/Spin/Bounce) or record custom moves. |
+| Voice-control your robot | Tap the mic and say "Forward", "Do a dance", "Headlights on", "Stop", or tap a command chip. |
+| Control smart-home devices | Turn Light, Fan, or Plug on/off by voice or tap; "All off" shuts everything down. |
+| Monitor robot traffic | Open the Serial Monitor to see live TX/RX lines and send raw data manually while driving. |
+| Customize commands | Change what every button sends in settings; reset to defaults anytime. |
+
+---
+
+## 🤝 Contributing
+
+Anyone can use, modify, and contribute to this app.
+
+1. **Fork** the repo and create a branch: `git checkout -b your-feature`
+2. **Make changes** — add a screen, fix a command, improve the UI, or add a connection type.
+3. **Test** on your device: `flutter run`
+4. **Commit** with a clear message and open a pull request.
+
+Bug reports, feature ideas, and improvements are welcome.
+
+---
+
 ## 🧰 Project layout
 
 ```
@@ -137,6 +163,26 @@ ZANTech_robot_controller/
 ---
 
 ## 📄 License & notes
+
+**MIT License**
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 These builds pass automated tests and a start-up check. They have **not** been tried with a real robot yet.  
 Computer apps are not code-signed (Windows: *More info → Run anyway*; Mac: *Open Anyway*).  
