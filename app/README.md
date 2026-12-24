@@ -1,17 +1,38 @@
 # zango
 
-A new Flutter project.
+**ZanGo** — ZAN Tech robot controller. A Flutter app that drives an RC car, walks a robo dog, and voice-controls smart-home devices over Bluetooth, Wi-Fi, or Serial.
 
-## Getting Started
+## Screens
 
-This project is a starting point for a Flutter application.
+| Screen | Purpose |
+|--------|---------|
+| Hub | App launcher: RC Car, Robo Dog, Voice Assistant |
+| RC Car | Joystick/tilt drive, 3 speeds, lights, horn, blinkers, STOP |
+| Robo Dog | Walk, postures, tricks, custom moves |
+| Voice Assistant | Speech commands, smart-home Light/Fan/Plug |
+| Serial Monitor | Live TX/RX log + manual send |
 
-A few resources to get you started if this is your first Flutter project:
+## Connection types
+
+| Type | Hardware | Platform |
+|------|----------|----------|
+| Bluetooth Classic | HC-05, HC-06 | Android |
+| Bluetooth LE | HM-10, ESP32 | Android, iOS, Web |
+| Wi-Fi | ESP8266, ESP32 (WebSocket :81) | All |
+| Serial port | Paired HC-05 COM port | Desktop |
+
+## Getting started
+
+```bash
+cd app
+flutter pub get
+flutter run
+```
+
+See the root `README.md` for the full guide: features, controls, connections, and project layout.
+
+## Resources
 
 - [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
 - [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- [Flutter documentation](https://docs.flutter.dev/)
