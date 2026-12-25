@@ -149,6 +149,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         if (hub)
           ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('assets/icon.png', width: 40, height: 40, cacheWidth: 120)),
         Expanded(
+          flex: slim && _page == 'car' ? 2 : 1,
           child: hub
               ? const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('ZanGo', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.1)),
@@ -162,7 +163,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 ),
         ),
         // Sideways there is room for the car's driving switches up here.
-        if (slim && !narrow && _page == 'car') CarOptions(model: m),
+        if (slim && !narrow && _page == 'car') Flexible(flex: 3, child: Align(alignment: Alignment.centerRight, child: CarOptions(model: m))),
+        if (slim && !narrow && _page == 'dog') PadSwitch(model: m),
         (narrow || slim) && !hub
             ? IconButton.filled(tooltip: label, onPressed: () => showConnect(context, m), style: style, icon: Icon(icon))
             : FilledButton.icon(onPressed: () => showConnect(context, m), style: style, icon: Icon(icon, size: 18), label: Text(label)),

@@ -4,6 +4,7 @@ ZanGo — ZAN Tech robot controller (RC car, robot dog, line follower, voice and
 - Phone held sideways is now a full-screen game controller on every screen.
 - **My Panel**: build your own control panel with buttons, switches, sliders, joystick, gauges and charts for any Bluetooth or Wi-Fi device.
 - Line follower: **Code for my robot**, a snippet to paste into your own Arduino or ESP32 sketch.
+- RC car and dog: choose **joystick or arrow buttons**.
 - New colour icons; the screen stays on while the app is open (Android).
 - Installers for Windows, Mac and Linux.
 - "Stick speed" was removed.

@@ -203,7 +203,7 @@ class _JoystickState extends State<Joystick> {
   }
 
   void _release(int pointer) {
-    if (pointer != _pointer) return;
+    if (pointer != _pointer || !mounted) return;
     _pointer = null;
     setState(() => _drag = null);
     if (_last != 's') {
@@ -275,6 +275,136 @@ class _JoystickState extends State<Joystick> {
   @override
   void dispose() {
     // Leaving the screen while holding the stick must still stop the robot.
+    if (_last != 's') {
+      final stop = widget.onChanged;
+      WidgetsBinding.instance.addPostFrameCallback((_) => stop('s'));
+    }
+    super.dispose();
+  }
+}
+
+/// Arrow buttons that drive while held, the other choice instead of [Joystick].
+/// Two fingers can press two arrows; with 8 [ways] the corners press both.
+class DPad extends StatefulWidget {
+  const DPad({super.key, required this.size, required this.ways, required this.direction, required this.onChanged, this.axis, this.label = 'Arrow buttons'});
+  final double size;
+  final int ways;
+  final Axis? axis;
+  final String direction, label;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<DPad> createState() => _DPadState();
+}
+
+class _DPadState extends State<DPad> {
+  /// What each finger on the pad is pressing, oldest first.
+  final Map<int, String> _fingers = {};
+  String _last = 's';
+
+  String _at(Offset p) {
+    final size = widget.size;
+    if (p.dx < 0 || p.dy < 0 || p.dx > size || p.dy > size) return '';
+    if (widget.axis == Axis.vertical) return p.dy < size / 2 ? 'f' : 'b';
+    if (widget.axis == Axis.horizontal) return p.dx < size / 2 ? 'l' : 'r';
+    final column = (p.dx * 3 / size).floor().clamp(0, 2), row = (p.dy * 3 / size).floor().clamp(0, 2);
+    final v = row == 0 ? 'f' : row == 2 ? 'b' : '';
+    final h = column == 0 ? 'l' : column == 2 ? 'r' : '';
+    if (v.isNotEmpty && h.isNotEmpty && widget.ways == 4) return '';
+    return '$v$h';
+  }
+
+  void _update() {
+    if (!mounted) return; // a finger lifted after leaving the page
+    final pressed = _fingers.values.join();
+    String d;
+    if (widget.ways == 4 && widget.axis == null) {
+      // A walking robot takes one direction: the latest one.
+      d = _fingers.values.lastWhere((v) => v.isNotEmpty, orElse: () => 's');
+    } else {
+      final v = pressed.contains('f') ? 'f' : pressed.contains('b') ? 'b' : '';
+      final h = pressed.contains('l') ? 'l' : pressed.contains('r') ? 'r' : '';
+      d = '$v$h'.isEmpty ? 's' : '$v$h';
+    }
+    setState(() {});
+    if (d != _last) {
+      if (d != 's') HapticFeedback.selectionClick();
+      _last = d;
+      widget.onChanged(d);
+    }
+  }
+
+  void _finger(PointerEvent e) {
+    _fingers[e.pointer] = _at(e.localPosition);
+    _update();
+  }
+
+  void _lift(PointerEvent e) {
+    if (_fingers.remove(e.pointer) != null) _update();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = widget.size;
+    final shown = _fingers.isEmpty ? (widget.direction == 's' ? '' : widget.direction) : _fingers.values.join();
+    Widget key(String d, IconData icon, Rect where) {
+      final on = shown.contains(d);
+      return Positioned.fromRect(
+        rect: where.deflate(3),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(size * .11),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: on ? const [Color(0xFF14237A), cobalt] : const [Color(0xFF7F9BFF), cobalt],
+            ),
+            boxShadow: [BoxShadow(color: const Color(0x5514237A), blurRadius: on ? 3 : 10, offset: Offset(0, on ? 1 : 5))],
+          ),
+          child: Icon(icon, color: on ? cyan : Colors.white, size: where.shortestSide * .7),
+        ),
+      );
+    }
+
+    final half = size / 2, third = size / 3;
+    final keys = switch (widget.axis) {
+      Axis.vertical => [
+          key('f', Icons.keyboard_arrow_up, Rect.fromLTWH(size * .14, 0, size * .72, half)),
+          key('b', Icons.keyboard_arrow_down, Rect.fromLTWH(size * .14, half, size * .72, half)),
+        ],
+      Axis.horizontal => [
+          key('l', Icons.keyboard_arrow_left, Rect.fromLTWH(0, size * .14, half, size * .72)),
+          key('r', Icons.keyboard_arrow_right, Rect.fromLTWH(half, size * .14, half, size * .72)),
+        ],
+      null => [
+          key('f', Icons.keyboard_arrow_up, Rect.fromLTWH(third, 0, third, third)),
+          key('l', Icons.keyboard_arrow_left, Rect.fromLTWH(0, third, third, third)),
+          key('r', Icons.keyboard_arrow_right, Rect.fromLTWH(third * 2, third, third, third)),
+          key('b', Icons.keyboard_arrow_down, Rect.fromLTWH(third, third * 2, third, third)),
+        ],
+    };
+
+    return Semantics(
+      label: widget.label,
+      // Claims drags, so that a scrolling page does not steal a held button.
+      child: GestureDetector(
+        onVerticalDragStart: (_) {},
+        onHorizontalDragStart: (_) {},
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: _finger,
+          onPointerMove: _finger,
+          onPointerUp: _lift,
+          onPointerCancel: _lift,
+          child: SizedBox(width: size, height: size, child: Stack(children: keys)),
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    // Leaving the screen while holding a button must still stop the robot.
     if (_last != 's') {
       final stop = widget.onChanged;
       WidgetsBinding.instance.addPostFrameCallback((_) => stop('s'));

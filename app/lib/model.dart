@@ -134,6 +134,9 @@ class AppModel extends ChangeNotifier with Panels {
   bool twoSticks = false;
   bool speedBar = false;
 
+  /// Arrow buttons instead of joysticks, for the car and the dog.
+  bool buttonPad = false;
+
   String _throttle = '', _steer = '';
 
   // Line follower
@@ -179,6 +182,7 @@ class AppModel extends ChangeNotifier with Panels {
     monitorOpen = _prefs.getBool('monitor') ?? false;
     twoSticks = _prefs.getBool('twoSticks') ?? false;
     speedBar = _prefs.getBool('speedBar') ?? false;
+    buttonPad = _prefs.getBool('buttonPad') ?? false;
     for (final t in tunes) {
       tuning[t.key] = (_prefs.getDouble('lfr.${t.key}') ?? t.initial).clamp(t.min, t.max);
     }
@@ -364,6 +368,13 @@ class AppModel extends ChangeNotifier with Panels {
     if (option == 'twoSticks') twoSticks = on;
     if (option == 'speedBar') speedBar = on;
     _prefs.setBool(option, on);
+    notifyListeners();
+  }
+
+  void setButtonPad(bool on) {
+    stopAll();
+    buttonPad = on;
+    _prefs.setBool('buttonPad', on);
     notifyListeners();
   }
 

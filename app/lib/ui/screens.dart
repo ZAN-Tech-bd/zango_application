@@ -270,18 +270,19 @@ class _CarScreenState extends State<CarScreen> {
 
   Widget _hand(double size) => _round(Icons.swap_horiz, 'Hand', low, muted, m.toggleHand, size);
 
-  Widget _stick(double size) => Joystick(
-      size: size, ways: 8, direction: m.carDir, onChanged: m.drive);
+  Widget _stick(double size) => m.buttonPad
+      ? DPad(size: size, ways: 8, direction: m.carDir, onChanged: m.drive)
+      : Joystick(size: size, ways: 8, direction: m.carDir, onChanged: m.drive);
 
-  Widget _throttleStick(double size) => Joystick(
-      key: const ValueKey('throttle'), label: 'Forward and back', size: size, ways: 4, axis: Axis.vertical,
-      direction: m.carDir.startsWith('f') ? 'f' : m.carDir.startsWith('b') ? 'b' : 's',
-      onChanged: m.throttle);
+  Widget _half(Key key, String label, Axis axis, double size, String direction, ValueChanged<String> onChanged) => m.buttonPad
+      ? DPad(key: key, label: label, size: size, ways: 4, axis: axis, direction: direction, onChanged: onChanged)
+      : Joystick(key: key, label: label, size: size, ways: 4, axis: axis, direction: direction, onChanged: onChanged);
 
-  Widget _steerStick(double size) => Joystick(
-      key: const ValueKey('steer'), label: 'Left and right', size: size, ways: 4, axis: Axis.horizontal,
-      direction: m.carDir.endsWith('l') ? 'l' : m.carDir.endsWith('r') ? 'r' : 's',
-      onChanged: m.steer);
+  Widget _throttleStick(double size) => _half(const ValueKey('throttle'), 'Forward and back', Axis.vertical, size,
+      m.carDir.startsWith('f') ? 'f' : m.carDir.startsWith('b') ? 'b' : 's', m.throttle);
+
+  Widget _steerStick(double size) => _half(const ValueKey('steer'), 'Left and right', Axis.horizontal, size,
+      m.carDir.endsWith('l') ? 'l' : m.carDir.endsWith('r') ? 'r' : 's', m.steer);
 
   @override
   Widget build(BuildContext context) {
@@ -357,16 +358,29 @@ class _CarScreenState extends State<CarScreen> {
   }
 }
 
+/// Joystick or arrow buttons, in the top bar of a flat phone.
+class PadSwitch extends StatelessWidget {
+  const PadSwitch({super.key, required this.model});
+  final AppModel model;
+
+  @override
+  Widget build(BuildContext context) => FilterChip(
+        label: const Text('Buttons', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+        selected: model.buttonPad,
+        onSelected: model.setButtonPad,
+      );
+}
+
 /// On/off switches for the way the car is driven.
 class CarOptions extends StatelessWidget {
   const CarOptions({super.key, required this.model});
   final AppModel model;
 
-  Widget _option(String key, IconData icon, String label, bool on) => Semantics(
+  Widget _option(IconData icon, String label, bool on, VoidCallback onTap) => Semantics(
         button: true,
         toggled: on,
         child: GestureDetector(
-          onTap: () => model.setCarOption(key, !on),
+          onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(color: on ? emeraldContainer : navy, borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x55FFFFFF))),
@@ -382,8 +396,9 @@ class CarOptions extends StatelessWidget {
   Widget build(BuildContext context) => FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-          _option('twoSticks', Icons.gamepad_outlined, '2 Sticks', model.twoSticks),
-          _option('speedBar', Icons.linear_scale, 'Speed bar', model.speedBar),
+          _option(Icons.open_with, 'Buttons', model.buttonPad, () => model.setButtonPad(!model.buttonPad)),
+          _option(Icons.gamepad_outlined, '2 Hands', model.twoSticks, () => model.setCarOption('twoSticks', !model.twoSticks)),
+          _option(Icons.linear_scale, 'Speed bar', model.speedBar, () => model.setCarOption('speedBar', !model.speedBar)),
         ]),
       );
 }
@@ -418,6 +433,10 @@ class DogScreen extends StatelessWidget {
         ),
       );
 
+  Widget _walker(double size) => model.buttonPad
+      ? DPad(size: size, ways: 4, direction: model.dogDir, onChanged: model.dogWalk)
+      : Joystick(size: size, ways: 4, direction: model.dogDir, onChanged: model.dogWalk);
+
   Widget _posture() => Segmented(options: const {'stand': 'Stand', 'crouch': 'Crouch', 'bow': 'Play Bow'}, selected: model.posture, onSelect: model.setPosture);
 
   Widget _stage(double? height) {
@@ -440,7 +459,7 @@ class DogScreen extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
-            Align(alignment: Alignment.bottomCenter, child: Joystick(size: size, ways: 4, direction: model.dogDir, onChanged: model.dogWalk)),
+            Align(alignment: Alignment.bottomCenter, child: _walker(size)),
             Expanded(child: Column(spacing: 6, children: [Expanded(child: _stage(null)), _posture()])),
             SizedBox(
               width: math.max(130.0, box.maxWidth * .3),
@@ -472,11 +491,12 @@ class DogScreen extends StatelessWidget {
     if (isSideways(screen)) return _controller(context);
     final walk = Panel(
       child: Column(spacing: 8, children: [
-        const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('Walk', style: _bold),
-          Flexible(child: Text('Drag to walk', textAlign: TextAlign.end, style: TextStyle(color: muted, fontSize: 12))),
-        ]),
-        Joystick(size: 180, ways: 4, direction: m.dogDir, onChanged: m.dogWalk),
+        const Align(alignment: Alignment.centerLeft, child: Text('Walk', style: _bold)),
+        Segmented(
+            options: const {'stick': 'Joystick', 'buttons': 'Buttons'},
+            selected: m.buttonPad ? 'buttons' : 'stick',
+            onSelect: (v) => m.setButtonPad(v == 'buttons')),
+        _walker(180),
       ]),
     );
     final posture = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [

@@ -142,7 +142,7 @@ void main() {
     });
   }
 
-  const options = ['twoSticks', 'speedBar'];
+  const options = ['twoSticks', 'speedBar', 'buttonPad'];
   for (final entry in {...sizes, 'sideways small': const Size(640, 340)}.entries) {
     testWidgets('every car control mode fits a ${entry.key}', (tester) async {
       tester.view.physicalSize = entry.value;
@@ -151,9 +151,10 @@ void main() {
       final m = await newModel();
       await tester.pumpWidget(ZanGoApp(model: m));
       await go(tester, 'RC Car');
-      for (var mode = 0; mode < 4; mode++) {
-        for (var i = 0; i < 2; i++) {
-          m.setCarOption(options[i], mode & (1 << i) != 0);
+      for (var mode = 0; mode < 8; mode++) {
+        for (var i = 0; i < 3; i++) {
+          final on = mode & (1 << i) != 0;
+          options[i] == 'buttonPad' ? m.setButtonPad(on) : m.setCarOption(options[i], on);
         }
         for (final monitor in [false, true]) {
           if (m.monitorOpen != monitor) m.toggleMonitor();
@@ -198,6 +199,45 @@ void main() {
     await right.up();
     await tester.pump();
     expect(sent(m), 'F G L S');
+    await tester.pumpWidget(const SizedBox());
+    m.dispose();
+  });
+
+  testWidgets('arrow buttons drive while held, two fingers turn', (tester) async {
+    final m = await newModel();
+    m.setButtonPad(true);
+    await tester.pumpWidget(ZanGoApp(model: m));
+    await go(tester, 'RC Car');
+    m.clearLogs();
+    final pad = tester.getRect(find.byType(DPad));
+    final third = pad.width / 3;
+    final up = pad.center - Offset(0, third), left = pad.center - Offset(third, 0);
+    final one = await tester.startGesture(up);
+    final two = await tester.startGesture(left);
+    await two.up();
+    await one.moveTo(pad.center + Offset(0, third)); // slide to Back
+    await one.up();
+    // A corner presses both arrows at once.
+    final corner = await tester.startGesture(pad.center + Offset(third, -third));
+    await corner.up();
+    await tester.pump();
+    expect(sent(m), 'F G F B S I S');
+    await tester.pumpWidget(const SizedBox());
+    m.dispose();
+  });
+
+  testWidgets('leaving while a button is held stops the robot', (tester) async {
+    final m = await newModel();
+    m.setButtonPad(true);
+    await tester.pumpWidget(ZanGoApp(model: m));
+    await go(tester, 'Dog');
+    m.clearLogs();
+    final pad = tester.getRect(find.byType(DPad));
+    final held = await tester.startGesture(pad.center - Offset(0, pad.height / 3));
+    await go(tester, 'Hub');
+    await held.up();
+    expect(sent(m), startsWith('F S'));
+    expect(sent(m), endsWith('S'));
     await tester.pumpWidget(const SizedBox());
     m.dispose();
   });

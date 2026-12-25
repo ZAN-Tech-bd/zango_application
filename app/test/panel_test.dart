@@ -135,7 +135,7 @@ void main() {
     expect(find.text('Hub'), findsNothing);
     await tester.tap(find.text('RC Car'));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('2 Sticks'), findsOneWidget);
+    expect(find.text('2 Hands'), findsOneWidget);
     expect(find.text('Stick speed'), findsNothing);
     expect(find.byType(Joystick), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

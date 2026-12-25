@@ -12,7 +12,7 @@ Drive an RC car, walk and dance a robo dog, and voice-control smart-home devices
 | Screen | What it does |
 |--------|--------------|
 | **Hub** | Pick an app: RC Car, Robo Dog, or Voice Assistant. Shows the robot mascot and a greeting. |
-| **RC Car** | Drive & steer with a one or two joysticks or tilt, set speed (Low/Med/Turbo, a speed bar, or by how far the stick is pushed), headlights, rear lights, hazard blinkers, horn, and STOP. |
+| **RC Car** | Drive & steer with one or two joysticks, arrow buttons or tilt, set speed (Low/Med/Turbo, a speed bar, or by how far the stick is pushed), headlights, rear lights, hazard blinkers, horn, and STOP. |
 | **Robo Dog** | Walk with a 4-way joystick, posture presets (Stand/Crouch/Play Bow), tricks (Wave/Sit/Dance/Moon/Spin/Bounce), and custom moves. |
 | **Line Follower (LFR)** | Start/stop, see the sensors, tune Kp/Ki/Kd and speed, save in the robot. Robot code is in [`firmware/`](firmware/README.md). |
 | **My Panel** | Build your own control panel: buttons, switches, sliders, joystick, values, gauges and charts. |
