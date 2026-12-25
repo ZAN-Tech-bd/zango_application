@@ -19,9 +19,10 @@ class AppInfo {
 
 const apps = [
   AppInfo('car', 'RC Car', 'RC Car', 'Drive & steer', 'car'),
-  AppInfo('dog', 'Robo Dog', 'Robo Dog', 'Walk & dance', 'dog'),
+  AppInfo('dog', 'Dog', 'Robo Dog', 'Walk & dance', 'dog'),
   AppInfo('lfr', 'LFR', 'Line Follower', 'Tune & calibrate', 'lfr'),
   AppInfo('voice', 'Voice', 'Voice Assistant', 'Talk & control', 'mic'),
+  AppInfo('panel', 'Panel', 'My Panel', 'Build your own', 'panel'),
 ];
 
 bool isSideways(Size s) => s.width > s.height && s.height < 520;
@@ -60,49 +61,70 @@ class _HubScreenState extends State<HubScreen> {
   static const _greetings = ['Hi! Ready to play?', "Hi! I'm Zan Bot!", "Let's play!", 'Remember to connect first!'];
   int _greeting = 0;
 
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-              Panel(
-                onTap: () => setState(() => _greeting = (_greeting + 1) % _greetings.length),
-                child: Row(spacing: 16, children: [
-                  Image.asset('assets/mascot.png', width: 96, height: 96, cacheWidth: 288, semanticLabel: 'ZAN Tech robot mascot'),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(_greetings[_greeting], style: _bold.copyWith(fontSize: 18)),
-                      const Text('Pick one to start.', style: TextStyle(color: muted)),
-                    ]),
-                  ),
-                ]),
-              ),
-              LayoutBuilder(builder: (context, box) {
-                final columns = box.maxWidth >= 640 ? 4 : 2;
-                final width = (box.maxWidth - 12 * (columns - 1)) / columns;
-                Widget tile(String image, String title, String subtitle, VoidCallback? onTap) => SizedBox(
-                      width: width,
-                      child: Panel(
-                        onTap: onTap,
-                        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-                        child: Column(children: [
-                          art(image, math.min(96, width * .65)),
-                          FittedBox(child: Text(title, style: _bold)),
-                          Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: muted, fontSize: 12)),
-                        ]),
-                      ),
-                    );
-                return Wrap(spacing: 12, runSpacing: 12, children: [
-                  for (final a in apps) tile(a.art, a.title, a.subtitle, () => widget.onOpen(a.id)),
-                  tile('more', 'More', 'Coming soon', null),
-                ]);
-              }),
-            ]),
-          ),
-        ),
+  Widget _tile(String image, String title, String? subtitle, VoidCallback? onTap) => Panel(
+        onTap: onTap,
+        padding: const EdgeInsets.all(8),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Flexible(child: art(image, 88)),
+          FittedBox(child: Text(title, style: _bold)),
+          if (subtitle != null) Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: muted, fontSize: 12)),
+        ]),
       );
+
+  Widget _mascot(double size, {required bool column}) {
+    final picture = Image.asset('assets/mascot.png', width: size, height: size, cacheWidth: 288, semanticLabel: 'ZAN Tech robot mascot');
+    final words = Column(crossAxisAlignment: column ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
+      Text(_greetings[_greeting], textAlign: column ? TextAlign.center : TextAlign.start, style: _bold.copyWith(fontSize: column ? 15 : 18)),
+      const Text('Pick one to start.', style: TextStyle(color: muted)),
+    ]);
+    return Panel(
+      onTap: () => setState(() => _greeting = (_greeting + 1) % _greetings.length),
+      padding: const EdgeInsets.all(12),
+      child: column
+          ? Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 150, child: Column(children: [picture, words]))))
+          : Row(spacing: 16, children: [picture, Expanded(child: words)]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final games = [
+      for (final a in apps) (a.art, a.title, a.subtitle, () => widget.onOpen(a.id)),
+    ];
+    if (isSideways(MediaQuery.sizeOf(context))) {
+      // Everything on one screen: no scrolling while the phone lies flat.
+      Widget row(List<Widget> tiles) => Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [for (final t in tiles) Expanded(child: t)]));
+      final tiles = [for (final g in games) _tile(g.$1, g.$2, null, g.$4), _tile('more', 'More', null, null)];
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+          Expanded(flex: 2, child: _mascot(96, column: true)),
+          Expanded(flex: 7, child: Column(spacing: 8, children: [row(tiles.sublist(0, 3)), row(tiles.sublist(3))])),
+        ]),
+      );
+    }
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+            _mascot(96, column: false),
+            LayoutBuilder(builder: (context, box) {
+              final columns = box.maxWidth >= 640 ? 3 : 2;
+              final width = (box.maxWidth - 12 * (columns - 1)) / columns;
+              Widget cell(Widget child) => SizedBox(width: width, height: 168 * MediaQuery.textScalerOf(context).scale(1), child: child);
+              return Wrap(spacing: 12, runSpacing: 12, children: [
+                for (final g in games) cell(_tile(g.$1, g.$2, g.$3, g.$4)),
+                cell(_tile('more', 'More', 'Coming soon', null)),
+              ]);
+            }),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 // ================= RC car =================
@@ -153,21 +175,15 @@ class _CarScreenState extends State<CarScreen> {
         child: Column(children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             _badge(m.horn ? 'BEEP BEEP!' : m.carDir == 's' ? 'STOPPED' : commandNames[m.carDir]!.toUpperCase()),
-            _badge(m.stickSpeed ? '${(m.stickLevel ?? 0) * 10}%' : m.speed.isEmpty ? '${m.speedLevel * 10}%' : m.speed.toUpperCase()),
+            _badge(m.speed.isEmpty ? '${m.speedLevel * 10}%' : m.speed.toUpperCase()),
           ]),
           Expanded(
             child: CarArena(
-                direction: m.carDir, speed: m.stickSpeed ? m.stickLevel ?? m.speedLevel : m.speedLevel,
+                direction: m.carDir, speed: m.speedLevel,
                 front: m.lamps['front']!, rear: m.lamps['rear']!, hazard: m.lamps['hazard']!),
           ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(spacing: 6, children: [
-              _option('twoSticks', Icons.gamepad_outlined, '2 Sticks', m.twoSticks),
-              _option('speedBar', Icons.linear_scale, 'Speed bar', m.speedBar),
-              _option('stickSpeed', Icons.speed, 'Stick speed', m.stickSpeed),
-            ]),
-          ),
+          // Sideways, these switches sit in the top bar instead.
+          if (!isSideways(MediaQuery.sizeOf(context))) CarOptions(model: m),
         ]),
       );
 
@@ -183,30 +199,13 @@ class _CarScreenState extends State<CarScreen> {
         ),
       );
 
-  /// An on/off switch for the way the car is driven, shown on the arena.
-  Widget _option(String key, IconData icon, String label, bool on) => Semantics(
-        button: true,
-        toggled: on,
-        child: GestureDetector(
-          onTap: () => m.setCarOption(key, !on),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: on ? emeraldContainer : const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(99)),
-            child: Row(spacing: 4, children: [
-              Icon(icon, size: 15, color: on ? onEmerald : Colors.white),
-              Text(label, style: TextStyle(color: on ? onEmerald : Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
-            ]),
-          ),
-        ),
-      );
-
   Widget _speed(double height) {
-    if (!m.speedBar && !m.stickSpeed) {
+    if (!m.speedBar) {
       return Segmented(
           options: const {'low': 'Low', 'med': 'Med', 'turbo': 'Turbo'},
           selected: m.speed, onSelect: m.setSpeed, height: height, dark: true);
     }
-    final level = m.stickSpeed ? m.stickLevel ?? 0 : m.speedLevel;
+    final level = m.speedLevel;
     return Container(
       height: height + 8,
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -214,16 +213,13 @@ class _CarScreenState extends State<CarScreen> {
       child: Row(spacing: 8, children: [
         const Icon(Icons.speed, size: 20),
         Expanded(
-          // With stick speed on, the bar only shows how fast the car is going.
-          child: m.stickSpeed
-              ? LinearProgressIndicator(value: level / 10, minHeight: 10, borderRadius: BorderRadius.circular(99), color: red)
-              : SliderTheme(
-                  data: const SliderThemeData(trackHeight: 10, activeTrackColor: navy, thumbColor: red),
-                  child: Slider(
-                    value: level.toDouble(), max: 10, divisions: 10, label: '${level * 10}%',
-                    onChanged: (v) => m.setSpeedLevel(v.round()),
-                  ),
-                ),
+          child: SliderTheme(
+            data: const SliderThemeData(trackHeight: 10, activeTrackColor: navy, thumbColor: red),
+            child: Slider(
+              value: level.toDouble(), max: 10, divisions: 10, label: '${level * 10}%',
+              onChanged: (v) => m.setSpeedLevel(v.round()),
+            ),
+          ),
         ),
         Text('${level * 10}%', style: const TextStyle(fontWeight: FontWeight.w800)),
       ]),
@@ -231,17 +227,17 @@ class _CarScreenState extends State<CarScreen> {
   }
 
   Widget _actions(double height, bool labels) {
-    Widget lamp(String key, IconData icon, String label) => TileButton(
-        icon: icon, label: label, height: height, showLabel: labels,
+    Widget lamp(String key, String picture, String label) => TileButton(
+        picture: picture, label: label, height: height, showLabel: labels,
         selected: m.lamps[key]!, onTap: () => m.setLamp(key, !m.lamps[key]!));
     final buttons = [
-      lamp('front', Icons.lightbulb_outline, 'Lights'),
-      TileButton(icon: Icons.campaign_outlined, label: 'Horn', height: height, showLabel: labels, selected: m.horn, onHold: m.setHorn),
-      lamp('rear', Icons.wb_incandescent_outlined, 'Back'),
-      lamp('hazard', Icons.warning_amber, 'Blink'),
+      lamp('front', 'light', 'Lights'),
+      TileButton(picture: 'horn', label: 'Horn', height: height, showLabel: labels, selected: m.horn, onHold: m.setHorn),
+      lamp('rear', 'backlight', 'Back'),
+      lamp('hazard', 'blink', 'Blink'),
       // Computers have no tilt sensor.
       if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)
-        TileButton(icon: Icons.screen_rotation, label: 'Tilt', height: height, showLabel: labels, selected: _tilt != null, onTap: _toggleTilt),
+        TileButton(picture: 'tilt', label: 'Tilt', height: height, showLabel: labels, selected: _tilt != null, onTap: _toggleTilt),
     ];
     return Row(spacing: 6, children: [for (final b in buttons) Expanded(child: b)]);
   }
@@ -275,20 +271,17 @@ class _CarScreenState extends State<CarScreen> {
   Widget _hand(double size) => _round(Icons.swap_horiz, 'Hand', low, muted, m.toggleHand, size);
 
   Widget _stick(double size) => Joystick(
-      size: size, ways: 8, direction: m.carDir,
-      // With stick speed on, the push distance also counts.
-      onChanged: m.stickSpeed ? (_) {} : m.drive,
-      onPower: m.stickSpeed ? (d, p) => m.drive(d, power: p) : null);
+      size: size, ways: 8, direction: m.carDir, onChanged: m.drive);
 
   Widget _throttleStick(double size) => Joystick(
       key: const ValueKey('throttle'), label: 'Forward and back', size: size, ways: 4, axis: Axis.vertical,
       direction: m.carDir.startsWith('f') ? 'f' : m.carDir.startsWith('b') ? 'b' : 's',
-      onChanged: (_) {}, onPower: m.throttle);
+      onChanged: m.throttle);
 
   Widget _steerStick(double size) => Joystick(
       key: const ValueKey('steer'), label: 'Left and right', size: size, ways: 4, axis: Axis.horizontal,
       direction: m.carDir.endsWith('l') ? 'l' : m.carDir.endsWith('r') ? 'r' : 's',
-      onChanged: (_) {}, onPower: m.steer);
+      onChanged: m.steer);
 
   @override
   Widget build(BuildContext context) {
@@ -296,7 +289,7 @@ class _CarScreenState extends State<CarScreen> {
     return LayoutBuilder(builder: (context, box) {
       if (sideways && m.twoSticks) {
         // One stick under each thumb.
-        final size = math.max(110.0, math.min(box.maxHeight * .6, math.min(box.maxWidth * .26, 200.0)));
+        final size = math.max(96.0, math.min(box.maxHeight * .72, math.min(box.maxWidth * .28, 230.0)));
         Widget side(Widget stick) => Align(alignment: Alignment.bottomCenter, child: stick);
         final sticks = [side(_throttleStick(size)), side(_steerStick(size))];
         if (m.leftHanded) sticks.insert(0, sticks.removeLast());
@@ -318,7 +311,7 @@ class _CarScreenState extends State<CarScreen> {
       }
       if (sideways) {
         // Gamepad: stick under one thumb, STOP under the other.
-        final stick = Align(alignment: Alignment.bottomCenter, child: _stick(math.max(120, math.min(box.maxHeight * .65, math.min(box.maxWidth * .3, 210)))));
+        final stick = Align(alignment: Alignment.bottomCenter, child: _stick(math.max(120, math.min(box.maxHeight * .78, math.min(box.maxWidth * .32, 240)))));
         final buttons = Column(mainAxisAlignment: MainAxisAlignment.end, spacing: 10, children: [_stop(72), _hand(52)]);
         final middle = Expanded(
           child: Column(spacing: 6, children: [
@@ -364,74 +357,142 @@ class _CarScreenState extends State<CarScreen> {
   }
 }
 
+/// On/off switches for the way the car is driven.
+class CarOptions extends StatelessWidget {
+  const CarOptions({super.key, required this.model});
+  final AppModel model;
+
+  Widget _option(String key, IconData icon, String label, bool on) => Semantics(
+        button: true,
+        toggled: on,
+        child: GestureDetector(
+          onTap: () => model.setCarOption(key, !on),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(color: on ? emeraldContainer : navy, borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x55FFFFFF))),
+            child: Row(spacing: 4, children: [
+              Icon(icon, size: 15, color: on ? onEmerald : Colors.white),
+              Text(label, style: TextStyle(color: on ? onEmerald : Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
+          _option('twoSticks', Icons.gamepad_outlined, '2 Sticks', model.twoSticks),
+          _option('speedBar', Icons.linear_scale, 'Speed bar', model.speedBar),
+        ]),
+      );
+}
+
 // ================= Robo dog =================
-const _tricks = [
-  ('wave', Icons.waving_hand_outlined),
-  ('sit', Icons.pets),
-  ('dance', Icons.music_note),
-  ('moon', Icons.nightlight_outlined),
-  ('spin', Icons.threesixty),
-  ('bounce', Icons.celebration_outlined),
-];
+const _tricks = ['wave', 'sit', 'dance', 'moon', 'spin', 'bounce'];
 
 class DogScreen extends StatelessWidget {
   const DogScreen({super.key, required this.model});
   final AppModel model;
 
+  List<Widget> _trickButtons(BuildContext context) {
+    final m = model;
+    return [
+      for (final key in _tricks)
+        TileButton(picture: key, label: commandNames[key]!, height: 88, badge: needsFirmware.contains(key) ? 'new code' : null, onTap: () => m.trick(key)),
+      for (var i = 0; i < m.customMoves.length; i++)
+        Stack(fit: StackFit.expand, children: [
+          TileButton(picture: 'star', label: m.customMoves[i].name, height: 88, onTap: () => m.customTrick(m.customMoves[i])),
+          Positioned(top: 0, right: 0, child: IconButton(tooltip: 'Remove ${m.customMoves[i].name}', icon: const Icon(Icons.close, size: 16, color: red), onPressed: () => m.removeMove(i))),
+        ]),
+    ];
+  }
+
+  Widget _stop(double height) => SizedBox(
+        height: height,
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(backgroundColor: red, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+          onPressed: model.dogStop,
+          icon: const Icon(Icons.stop_circle_outlined),
+          label: const Text('Stop'),
+        ),
+      );
+
+  Widget _posture() => Segmented(options: const {'stand': 'Stand', 'crouch': 'Crouch', 'bow': 'Play Bow'}, selected: model.posture, onSelect: model.setPosture);
+
+  Widget _stage(double? height) {
+    final m = model;
+    final dog = DogStage(pose: m.pose);
+    return Panel(
+      color: navy,
+      padding: const EdgeInsets.all(10),
+      child: Column(children: [
+        Text(m.poseTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: _bold.copyWith(color: Colors.white, fontSize: 17)),
+        Text(m.poseSub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: emeraldContainer, fontSize: 11)),
+        if (height == null) Expanded(child: SizedBox(width: double.infinity, child: dog)) else SizedBox(height: height, width: double.infinity, child: dog),
+      ]),
+    );
+  }
+
+  /// Phone lying flat: stick on the left, dog in the middle, tricks on the right.
+  Widget _controller(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final size = math.max(100.0, math.min(box.maxHeight * .72, math.min(box.maxWidth * .27, 220.0)));
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+            Align(alignment: Alignment.bottomCenter, child: Joystick(size: size, ways: 4, direction: model.dogDir, onChanged: model.dogWalk)),
+            Expanded(child: Column(spacing: 6, children: [Expanded(child: _stage(null)), _posture()])),
+            SizedBox(
+              width: math.max(130.0, box.maxWidth * .3),
+              child: Column(spacing: 6, children: [
+                Expanded(
+                  child: GridView.extent(
+                    padding: EdgeInsets.zero,
+                    maxCrossAxisExtent: 130,
+                    mainAxisSpacing: 6,
+                    crossAxisSpacing: 6,
+                    childAspectRatio: 1.15,
+                    children: [
+                      ..._trickButtons(context),
+                      TileButton(icon: Icons.add, label: 'Add move', height: 88, onTap: () => showAddMove(context, model)),
+                    ],
+                  ),
+                ),
+                _stop(44),
+              ]),
+            ),
+          ]),
+        );
+      });
+
   @override
   Widget build(BuildContext context) {
     final m = model;
     final screen = MediaQuery.sizeOf(context);
-    final stageHeight = isSideways(screen) ? math.max(90.0, screen.height - 190) : math.min(260.0, screen.height * .3);
-    final stage = Panel(
-      color: navy,
-      child: Column(children: [
-        Row(children: [
-          Expanded(child: Text(m.poseTitle, style: _bold.copyWith(color: Colors.white, fontSize: 18))),
-          Flexible(
-              child: Text(m.poseSub,
-                  textAlign: TextAlign.end, style: const TextStyle(color: emeraldContainer, fontSize: 11))),
-        ]),
-        SizedBox(height: stageHeight, width: double.infinity, child: DogStage(pose: m.pose)),
-      ]),
-    );
+    if (isSideways(screen)) return _controller(context);
     final walk = Panel(
       child: Column(spacing: 8, children: [
         const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text('Walk', style: _bold),
           Flexible(child: Text('Drag to walk', textAlign: TextAlign.end, style: TextStyle(color: muted, fontSize: 12))),
         ]),
-        Joystick(size: isSideways(screen) ? 140 : 180, ways: 4, direction: m.dogDir, onChanged: m.dogWalk),
+        Joystick(size: 180, ways: 4, direction: m.dogDir, onChanged: m.dogWalk),
       ]),
     );
     final posture = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
       const Text('Posture Preset', style: _bold),
-      Segmented(options: const {'stand': 'Stand', 'crouch': 'Crouch', 'bow': 'Play Bow'}, selected: m.posture, onSelect: m.setPosture),
+      _posture(),
     ]);
     final tricks = LayoutBuilder(builder: (context, box) {
       final width = (box.maxWidth - 12) / 2;
-      Widget cell(Widget child) => SizedBox(width: width, child: child);
+      Widget cell(Widget child) => SizedBox(width: width, height: 88, child: child);
       return Wrap(spacing: 12, runSpacing: 12, children: [
-        for (final (key, icon) in _tricks)
-          cell(TileButton(icon: icon, label: commandNames[key]!, height: 88, badge: needsFirmware.contains(key) ? 'new code' : null, onTap: () => m.trick(key))),
-        for (var i = 0; i < m.customMoves.length; i++)
-          cell(Stack(children: [
-            TileButton(icon: Icons.star_outline, label: m.customMoves[i].name, height: 88, onTap: () => m.customTrick(m.customMoves[i])),
-            Positioned(top: 0, right: 0, child: IconButton(tooltip: 'Remove ${m.customMoves[i].name}', icon: const Icon(Icons.close, size: 16, color: red), onPressed: () => m.removeMove(i))),
-          ])),
-        cell(SizedBox(
-          height: 88,
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: red, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-            onPressed: m.dogStop,
-            icon: const Icon(Icons.stop_circle_outlined),
-            label: const Text('Stop'),
-          ),
-        )),
+        for (final b in _trickButtons(context)) cell(b),
+        cell(_stop(88)),
       ]);
     });
     return _twoColumns(context, [
-      stage,
+      _stage(math.min(260.0, screen.height * .3)),
       walk,
       posture,
     ], [
@@ -505,9 +566,9 @@ class _VoiceScreenState extends State<VoiceScreen> {
   @override
   Widget build(BuildContext context) {
     final m = widget.model;
-    const appliances = [('light', 'Light', Icons.lightbulb), ('fan', 'Fan', Icons.mode_fan_off), ('plug', 'Plug', Icons.power)];
-    return _twoColumns(context, [
-      Panel(
+    const appliances = [('light', 'Light', 'lamp'), ('fan', 'Fan', 'fan'), ('plug', 'Plug', 'plug')];
+    final sideways = isSideways(MediaQuery.sizeOf(context));
+    final talk = Panel(
         padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
         child: Column(spacing: 16, children: [
           AnimatedContainer(
@@ -527,8 +588,8 @@ class _VoiceScreenState extends State<VoiceScreen> {
             Text(_sub, textAlign: TextAlign.center, style: const TextStyle(color: muted)),
           ]),
         ]),
-      ),
-    ], [
+    );
+    final controls = <Widget>[
       const Text('Try Saying', textAlign: TextAlign.center, style: _bold),
       Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
         for (final c in ['Forward', 'Do a dance', 'Headlights on', 'Light on', 'Fan on', 'Stop'])
@@ -539,10 +600,10 @@ class _VoiceScreenState extends State<VoiceScreen> {
         TextButton.icon(onPressed: m.allDevicesOff, icon: const Icon(Icons.power_settings_new), label: const Text('All off')),
       ]),
       Row(spacing: 8, children: [
-        for (final (key, label, icon) in appliances)
+        for (final (key, label, picture) in appliances)
           Expanded(
             child: TileButton(
-              icon: icon,
+              picture: picture,
               label: '$label ${m.devices[key]! ? 'ON' : 'OFF'}',
               height: 96,
               selected: m.devices[key]!,
@@ -550,6 +611,15 @@ class _VoiceScreenState extends State<VoiceScreen> {
             ),
           ),
       ]),
-    ]);
+    ];
+    if (!sideways) return _twoColumns(context, [talk], controls);
+    // Phone lying flat: the big mic under one thumb, the switches under the other.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+        Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 320, child: talk))),
+        Expanded(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: controls))),
+      ]),
+    );
   }
 }

@@ -1,20 +1,22 @@
 ZanGo — ZAN Tech robot controller (RC car, robot dog, line follower, voice and smart home).
 
-**New in 1.1.0**
-- RC car: two-joystick layout, speed bar, and speed that follows how far the stick is pushed.
-- Line follower screen: start/stop, live sensors, Kp/Ki/Kd and speed tuning, save in the robot, copy as Arduino code. Robot code is in the `firmware` folder of the repository.
-- Connect ZAN TriBot over its Wi-Fi (installed apps, not the web version).
-- Pause button in the serial monitor.
+**New in 1.2.0**
+- Phone held sideways is now a full-screen game controller on every screen.
+- **My Panel**: build your own control panel with buttons, switches, sliders, joystick, gauges and charts for any Bluetooth or Wi-Fi device.
+- Line follower: **Code for my robot**, a snippet to paste into your own Arduino or ESP32 sketch.
+- New colour icons; the screen stays on while the app is open (Android).
+- Installers for Windows, Mac and Linux.
+- "Stick speed" was removed.
 
 | Your device | File |
 |---|---|
 | Android phone (any) | `ZanGo-android-universal.apk` |
 | Android, smaller download | `...-arm64.apk` (newer phones), `...-arm32.apk` (older phones) |
-| Windows PC, Intel / AMD | `ZanGo-windows-x64.zip` — unzip, run `zango.exe` |
-| Windows PC, ARM | `ZanGo-windows-arm64.zip` |
-| Mac, Apple silicon or Intel | `ZanGo-macos-universal.zip` |
-| Linux, Intel / AMD | `ZanGo-linux-x64.tar.gz` — unpack, run `./zango` |
-| Linux, ARM64 | `ZanGo-linux-arm64.tar.gz` |
+| Windows PC, Intel / AMD | `ZanGo-windows-x64-setup.exe` — double-click to install |
+| Windows PC, ARM | `ZanGo-windows-arm64-setup.exe` |
+| Mac, Apple silicon or Intel | `ZanGo-macos-universal.dmg` — drag ZanGo to Applications |
+| Linux (Ubuntu, Debian, Raspberry Pi OS 64-bit) | `ZanGo-linux-x64.deb` or `-arm64.deb` |
+| Without installing | the `.zip` / `.tar.gz` files |
 | Any other computer | `ZanGo-web.zip` — serve the folder and open it in Chrome or Edge |
 
 **Good to know**

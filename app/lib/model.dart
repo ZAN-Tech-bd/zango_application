@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'link/link.dart';
+import 'panels.dart';
 
 /// Button -> data. Car defaults follow the "Bluetooth RC Car" app,
 /// dog defaults follow the ZAN-Quad firmware.
@@ -102,9 +103,10 @@ class CustomMove {
   Map<String, String> toJson() => {'name': name, 'data': data};
 }
 
-class AppModel extends ChangeNotifier {
+class AppModel extends ChangeNotifier with Panels {
   AppModel(this._prefs) {
     _load();
+    loadBoards(_prefs);
   }
 
   final SharedPreferences _prefs;
@@ -132,11 +134,7 @@ class AppModel extends ChangeNotifier {
   bool twoSticks = false;
   bool speedBar = false;
 
-  /// The further the stick is pushed, the faster the car goes.
-  bool stickSpeed = false;
-  int? stickLevel; // level last sent because of the stick
   String _throttle = '', _steer = '';
-  double _throttlePower = 0, _steerPower = 0;
 
   // Line follower
   final Map<String, double> tuning = {for (final t in tunes) t.key: t.initial};
@@ -181,7 +179,6 @@ class AppModel extends ChangeNotifier {
     monitorOpen = _prefs.getBool('monitor') ?? false;
     twoSticks = _prefs.getBool('twoSticks') ?? false;
     speedBar = _prefs.getBool('speedBar') ?? false;
-    stickSpeed = _prefs.getBool('stickSpeed') ?? false;
     for (final t in tunes) {
       tuning[t.key] = (_prefs.getDouble('lfr.${t.key}') ?? t.initial).clamp(t.min, t.max);
     }
@@ -252,6 +249,7 @@ class AppModel extends ChangeNotifier {
     }
     if (line.startsWith('IR:')) _readSensors(line.substring(3));
     if (line.startsWith('PID:')) _readTuning(line.substring(4));
+    readValues(line);
     addLog('RX', line, '');
   }
 
@@ -309,48 +307,33 @@ class AppModel extends ChangeNotifier {
   String _cmd(String group, String key) => commands[group]![key]!;
 
   // ---------- RC car ----------
-  /// [power] is how far the stick is pushed (0..1), used with [stickSpeed].
-  void drive(String d, {double? power}) {
-    var faster = false;
-    if (stickSpeed && d != 's' && power != null) {
-      final level = (power * 10).ceil().clamp(1, 10);
-      if (level != stickLevel) {
-        stickLevel = level;
-        faster = true;
-        _sendLevel(level); // before the direction, so the car starts at the right speed
-      }
-    }
-    if (d == 's') stickLevel = null;
-    // Many car sketches only use a new speed with the next direction, so repeat it.
-    if (d == carDir && !faster) return;
+  void drive(String d) {
+    if (d == carDir) return;
     carDir = d;
     send(_cmd('car', d), commandNames[d]!);
   }
 
   /// Left stick of the two-stick layout: 'f', 'b' or '' (released).
-  void throttle(String v, double power) {
+  void throttle(String v) {
     _throttle = v == 's' ? '' : v;
-    _throttlePower = power;
     _driveSticks();
   }
 
   /// Right stick of the two-stick layout: 'l', 'r' or '' (released).
-  void steer(String h, double power) {
+  void steer(String h) {
     _steer = h == 's' ? '' : h;
-    _steerPower = power;
     _driveSticks();
   }
 
   void _driveSticks() {
     final d = '$_throttle$_steer';
-    drive(d.isEmpty ? 's' : d, power: _throttle.isNotEmpty ? _throttlePower : _steerPower);
+    drive(d.isEmpty ? 's' : d);
     notifyListeners();
   }
 
   /// Always sends Stop, even if the app thinks the car is already stopped.
   void stopCar() {
     _throttle = _steer = '';
-    stickLevel = null;
     carDir = 's';
     send(_cmd('car', 's'), commandNames['s']!);
   }
@@ -368,6 +351,7 @@ class AppModel extends ChangeNotifier {
     if (carDir != 's') send(_cmd('car', carDir), commandNames[carDir]!);
   }
 
+  // Many car sketches only use a new speed with the next direction, so it is repeated above.
   void _sendLevel(int level) {
     final chars = _cmd('car', 'levels');
     if (chars.isEmpty) return;
@@ -379,10 +363,6 @@ class AppModel extends ChangeNotifier {
     stopCar();
     if (option == 'twoSticks') twoSticks = on;
     if (option == 'speedBar') speedBar = on;
-    if (option == 'stickSpeed') {
-      stickSpeed = on;
-      if (!on) _sendLevel(speedLevel); // back to the chosen speed
-    }
     _prefs.setBool(option, on);
     notifyListeners();
   }

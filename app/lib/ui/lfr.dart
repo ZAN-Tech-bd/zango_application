@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../model.dart';
+import 'screens.dart' show isSideways;
+import 'sheets.dart';
 import 'widgets.dart';
 
 const _bold = TextStyle(fontWeight: FontWeight.w800, fontSize: 16);
@@ -14,6 +16,7 @@ class LfrScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = model;
+    final sideways = isSideways(MediaQuery.sizeOf(context));
     Widget big(String label, IconData icon, Color color, VoidCallback onPressed) => Expanded(
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
@@ -38,21 +41,34 @@ class LfrScreen extends StatelessWidget {
 
     final sensors = Panel(
       color: navy,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+      padding: EdgeInsets.all(sideways ? 10 : 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: sideways ? 4 : 10, children: [
         Row(children: [
-          Expanded(child: Text('Sensors', style: _bold.copyWith(color: Colors.white))),
-          TextButton(
-              style: TextButton.styleFrom(foregroundColor: emeraldContainer),
-              onPressed: () => m.lfrCommand('cal'),
-              child: const Text('Calibrate')),
+          Expanded(
+              child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text('Sensors', style: _bold.copyWith(color: Colors.white)))),
+          Flexible(
+            child: TextButton(
+                style: TextButton.styleFrom(
+                    foregroundColor: emeraldContainer,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(0, 36),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                onPressed: () => m.lfrCommand('cal'),
+                child: const FittedBox(child: Text('Calibrate'))),
+          ),
         ]),
-        SizedBox(
-          height: 96,
-          child: ValueListenableBuilder(
+        _sized(
+          sideways,
+          ValueListenableBuilder(
             valueListenable: m.sensors,
             builder: (context, values, _) => values.isEmpty
                 ? const Center(
-                    child: Text('No sensor data yet. Connect the robot.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFFFC9A8))))
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('No sensor data yet.\nConnect the robot.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFFFC9A8)))))
                 : Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
                     for (var i = 0; i < values.length; i++)
                       Expanded(
@@ -74,7 +90,7 @@ class LfrScreen extends StatelessWidget {
                   ]),
           ),
         ),
-        const Text('Left  ←   sensors   →  Right', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF8B9AC4), fontSize: 11)),
+        if (!sideways) const Text('Left  ←   sensors   →  Right', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF8B9AC4), fontSize: 11)),
       ]),
     );
 
@@ -102,8 +118,34 @@ class LfrScreen extends StatelessWidget {
           icon: const Icon(Icons.copy),
           label: const Text('Copy as Arduino code'),
         ),
+        FilledButton.tonalIcon(
+          onPressed: () => showRobotCode(context),
+          icon: const Icon(Icons.code),
+          label: const Text('Code for my robot'),
+        ),
       ]),
     );
+
+    if (sideways) {
+      // Phone lying flat: Start and Stop under the left thumb, tuning on the right.
+      return LayoutBuilder(
+        builder: (context, box) => Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+            SizedBox(
+              width: (box.maxWidth * .18).clamp(90.0, 160.0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+                big('Start', Icons.play_arrow, const Color(0xFF006C49), m.lfrStart),
+                big('Stop', Icons.stop, red, m.lfrStop),
+                Text(m.lfrRunning ? 'Following' : 'Stopped', maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(color: muted)),
+              ]),
+            ),
+            Expanded(child: sensors),
+            Expanded(child: SingleChildScrollView(child: tuning)),
+          ]),
+        ),
+      );
+    }
 
     return LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
@@ -123,6 +165,48 @@ class LfrScreen extends StatelessWidget {
     );
   }
 }
+
+/// The code a builder pastes into their own line follower sketch.
+const robotCodeAsset = 'assets/zango_lfr_code.ino';
+
+Future<void> showRobotCode(BuildContext context) async {
+  final code = await rootBundle.loadString(robotCodeAsset);
+  if (!context.mounted) return;
+  await showSheet(
+    context,
+    'Code for my robot',
+    Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+      const Text('Keep your own line follower code and add this to it, so this screen can tune it.\n'
+          '1. Paste it at the top of your sketch.\n'
+          '2. Put zangoBegin(); in setup().\n'
+          '3. Put zangoUpdate(); at the start of loop(), and stop the motors while lineRunning is false.\n'
+          '4. Use Kp, Ki, Kd, baseSpeed and spinSpeed in your motor code.'),
+      Builder(
+        builder: (context) => FilledButton.icon(
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: code));
+            if (context.mounted) Navigator.pop(context);
+          },
+          icon: const Icon(Icons.copy),
+          label: const Text('Copy code'),
+        ),
+      ),
+      Container(
+        height: 220,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(12)),
+        child: SingleChildScrollView(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SelectableText(code, style: const TextStyle(color: Colors.white, fontFamily: 'monospace', fontSize: 11)),
+          ),
+        ),
+      ),
+    ]),
+  );
+}
+
+Widget _sized(bool fill, Widget child) => fill ? Expanded(child: child) : SizedBox(height: 96, child: child);
 
 /// Slider with - and + for fine steps. The value is sent when you let go.
 class _TuneRow extends StatelessWidget {

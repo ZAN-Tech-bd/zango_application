@@ -24,24 +24,12 @@ void main() {
     m.dispose();
   });
 
-  test('stick speed follows how far the stick is pushed', () async {
-    final m = await newModel();
-    m.setCarOption('stickSpeed', true);
-    m.clearLogs();
-    m.drive('f', power: .15);
-    m.drive('f', power: .18); // same level, nothing new
-    m.drive('f', power: 1);
-    m.drive('s', power: 0);
-    expect(sent(m), '2 F q F S'); // the direction is repeated with the new speed
-    m.dispose();
-  });
-
   test('two sticks combine into one direction', () async {
     final m = await newModel();
-    m.throttle('f', 1);
-    m.steer('l', 1);
-    m.throttle('s', 0);
-    m.steer('s', 0);
+    m.throttle('f');
+    m.steer('l');
+    m.throttle('s');
+    m.steer('s');
     expect(sent(m), 'F G L S');
     m.dispose();
   });

@@ -12,6 +12,25 @@ Future<AppModel> newModel() async {
 
 String sent(AppModel m) => m.logs.where((l) => l.dir == 'TX').map((l) => l.data).join(' ');
 
+/// Taps through to a page: the bottom bar, or (sideways, where there is no
+/// bar) back to the Hub and then its tile.
+Future<void> go(WidgetTester tester, String page) async {
+  const titles = {'LFR': 'Line Follower', 'Voice': 'Voice Assistant', 'Panel': 'My Panel', 'Dog': 'Robo Dog'};
+  final back = find.byTooltip('Back to Hub');
+  if (find.text('Hub').evaluate().isNotEmpty) {
+    await tester.tap(find.text(page).last);
+  } else {
+    if (back.evaluate().isNotEmpty) {
+      await tester.tap(back);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    if (page != 'Hub') await tester.tap(find.text(titles[page] ?? page).last);
+  }
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+const pages = ['RC Car', 'Dog', 'LFR', 'Voice', 'Panel', 'Hub'];
+
 void main() {
   test('joystick positions map to directions', () {
     expect(directionFor(0, 0, 8), 's');
@@ -32,8 +51,8 @@ void main() {
   testWidgets('a robot that is not moving redraws nothing', (tester) async {
     final m = await newModel();
     await tester.pumpWidget(ZanGoApp(model: m));
-    for (final page in ['RC Car', 'Robo Dog']) {
-      await tester.tap(find.text(page).last);
+    for (final page in ['RC Car', 'Dog']) {
+      await go(tester, page);
       await tester.pumpAndSettle();
       expect(tester.binding.hasScheduledFrame, isFalse, reason: page);
     }
@@ -94,9 +113,8 @@ void main() {
       await tester.pump();
       for (final monitor in [false, true]) {
         if (m.monitorOpen != monitor) m.toggleMonitor();
-        for (final page in ['RC Car', 'Robo Dog', 'LFR', 'Voice', 'Hub']) {
-          await tester.tap(find.text(page).last);
-          await tester.pump(const Duration(milliseconds: 400));
+        for (final page in pages) {
+          await go(tester, page);
           expect(tester.takeException(), isNull, reason: '$page, monitor $monitor');
         }
       }
@@ -115,9 +133,8 @@ void main() {
       final m = await newModel();
       await tester.pumpWidget(ZanGoApp(model: m));
       m.toggleMonitor();
-      for (final page in ['RC Car', 'Robo Dog', 'LFR', 'Voice', 'Hub']) {
-        await tester.tap(find.text(page).last);
-        await tester.pump(const Duration(milliseconds: 400));
+      for (final page in pages) {
+        await go(tester, page);
         expect(tester.takeException(), isNull, reason: page);
       }
       await tester.pumpWidget(const SizedBox());
@@ -125,7 +142,7 @@ void main() {
     });
   }
 
-  const options = ['twoSticks', 'speedBar', 'stickSpeed'];
+  const options = ['twoSticks', 'speedBar'];
   for (final entry in {...sizes, 'sideways small': const Size(640, 340)}.entries) {
     testWidgets('every car control mode fits a ${entry.key}', (tester) async {
       tester.view.physicalSize = entry.value;
@@ -133,10 +150,9 @@ void main() {
       addTearDown(tester.view.reset);
       final m = await newModel();
       await tester.pumpWidget(ZanGoApp(model: m));
-      await tester.tap(find.text('RC Car').last);
-      await tester.pump(const Duration(milliseconds: 400));
-      for (var mode = 0; mode < 8; mode++) {
-        for (var i = 0; i < 3; i++) {
+      await go(tester, 'RC Car');
+      for (var mode = 0; mode < 4; mode++) {
+        for (var i = 0; i < 2; i++) {
           m.setCarOption(options[i], mode & (1 << i) != 0);
         }
         for (final monitor in [false, true]) {

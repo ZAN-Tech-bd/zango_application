@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'model.dart';
+import 'ui/dashboard.dart';
 import 'ui/lfr.dart';
 import 'ui/screens.dart';
 import 'ui/sheets.dart';
@@ -40,6 +41,14 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
   String _page = 'hub';
   bool _tall = false;
+  bool _fullScreen = false;
+
+  /// A phone lying flat becomes a full-screen game controller.
+  void _useFullScreen(bool on) {
+    if (on == _fullScreen) return;
+    _fullScreen = on;
+    SystemChrome.setEnabledSystemUIMode(on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+  }
 
   /// Lines frozen on screen while the monitor is paused.
   List<LogLine>? _frozen;
@@ -120,12 +129,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   // ---------- header ----------
-  Widget _header(bool narrow) {
+  Widget _header(bool narrow, {bool slim = false}) {
     final hub = _page == 'hub';
     Widget round(IconData icon, String tip, VoidCallback onTap, {bool on = false}) => IconButton.outlined(
           tooltip: tip,
           onPressed: onTap,
           icon: Icon(icon),
+          visualDensity: slim ? VisualDensity.compact : null,
           style: IconButton.styleFrom(backgroundColor: on ? navy : Colors.white, foregroundColor: on ? Colors.white : navy, side: const BorderSide(color: line)),
         );
     final label = m.connected ? 'Connected' : 'Connect';
@@ -133,7 +143,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     final style = FilledButton.styleFrom(
         backgroundColor: m.connected ? emeraldContainer : cobalt, foregroundColor: m.connected ? onEmerald : Colors.white);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      padding: slim ? const EdgeInsets.fromLTRB(12, 2, 12, 2) : const EdgeInsets.fromLTRB(12, 8, 12, 4),
       child: Row(spacing: 6, children: [
         if (!hub) round(Icons.arrow_back, 'Back to Hub', () => _go('hub')),
         if (hub)
@@ -151,11 +161,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                 ),
         ),
-        narrow && !hub
+        // Sideways there is room for the car's driving switches up here.
+        if (slim && !narrow && _page == 'car') CarOptions(model: m),
+        (narrow || slim) && !hub
             ? IconButton.filled(tooltip: label, onPressed: () => showConnect(context, m), style: style, icon: Icon(icon))
             : FilledButton.icon(onPressed: () => showConnect(context, m), style: style, icon: Icon(icon, size: 18), label: Text(label)),
         round(Icons.terminal, 'Serial Monitor', m.toggleMonitor, on: m.monitorOpen),
-        if (!hub) round(Icons.settings_outlined, 'Button settings', () => showSettings(context, m, _page)),
+        if (!hub && _page != 'panel') round(Icons.settings_outlined, 'Button settings', () => showSettings(context, m, _page)),
       ]),
     );
   }
@@ -248,6 +260,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         'dog' => DogScreen(model: m),
         'voice' => VoiceScreen(model: m),
         'lfr' => LfrScreen(model: m),
+        'panel' => PanelScreen(model: m),
         _ => HubScreen(onOpen: _go),
       };
 
@@ -257,6 +270,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         builder: (context, _) {
           final size = MediaQuery.sizeOf(context);
           final sideways = isSideways(size);
+          _useFullScreen(sideways);
           final side = m.monitorOpen && (size.width >= 1000 || sideways);
           final dock = m.monitorOpen && !side;
           final items = [('hub', 'Hub', 'hub'), for (final a in apps) (a.id, a.name, a.art)];
@@ -269,13 +283,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                   decoration: BoxDecoration(color: _page == item.$1 ? primaryContainer : Colors.transparent, borderRadius: BorderRadius.circular(12)),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     art(item.$3, 30),
-                    Text(item.$2, maxLines: 1, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                    Text(item.$2, maxLines: 1, softWrap: false, overflow: TextOverflow.fade, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                   ]),
                 ),
               );
 
           final content = Column(children: [
-            LayoutBuilder(builder: (context, box) => _header(box.maxWidth < 420)),
+            LayoutBuilder(builder: (context, box) => _header(box.maxWidth < (sideways ? 560 : 420), slim: sideways)),
             Expanded(child: _body()),
             if (dock) SizedBox(height: _tall ? size.height * .5 : (size.height < 720 ? 112 : 150), child: _monitor(side: false)),
           ]);
@@ -283,12 +297,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           return Scaffold(
             body: SafeArea(
               child: Row(children: [
-                if (sideways)
-                  Container(
-                    width: 72,
-                    color: Colors.white,
-                    child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [for (final i in items) SizedBox(width: 64, child: navItem(i))]),
-                  ),
                 Expanded(child: content),
                 if (side) SizedBox(width: sideways ? (size.width * .25).clamp(150.0, 220.0) : 320, child: _monitor(side: true)),
               ]),
@@ -302,7 +310,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       child: Padding(
                         padding: const EdgeInsets.all(6),
                         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          for (final i in items) Flexible(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 130, minWidth: 90), child: SizedBox(width: double.infinity, child: navItem(i)))),
+                          for (final i in items) Flexible(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 130), child: SizedBox(width: double.infinity, child: navItem(i)))),
                         ]),
                       ),
                     ),

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+<defs>
+<linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A5F9E"/><stop offset="1" stop-color="#14224F"/></linearGradient>
+<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6B6B"/><stop offset="1" stop-color="#C4101F"/></linearGradient>
+<linearGradient id="y" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#F5A300"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C3CBE6"/></linearGradient>
+<linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FF0FF"/><stop offset="1" stop-color="#1FA9C9"/></linearGradient>
+</defs>
+<path d="M21 7c1.3-2.3 4.700-2.3 6 0l17 30c1.3 2.3-.4 5-3 5H7c-2.6 0-4.3-2.700-3-5z" fill="url(#y)"/><rect x="21.500" y="16" width="5" height="15" rx="2.500" fill="#14224F"/><circle cx="24" cy="36" r="3" fill="#14224F"/>
+</svg>

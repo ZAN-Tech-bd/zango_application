@@ -89,6 +89,19 @@ jobs:
           Stop-Process -Id $app.Id -Force
           New-Item -ItemType Directory -Force out | Out-Null
           Compress-Archive "$dir/*" out/ZanGo-windows-${{ matrix.arch }}.zip
+      - name: Make the setup program, install it and start it
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
+          & $iscc "/DVersion=$version" "/DArch=${{ matrix.arch }}" windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error::the setup program could not be built"; exit 1 }
+          Start-Process out/ZanGo-windows-${{ matrix.arch }}-setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          $app = Start-Process "$env:LOCALAPPDATA\Programs\ZanGo\zango.exe" -PassThru
+          Start-Sleep 15
+          if ($app.HasExited) { Write-Output "::error::the installed app closed on start"; exit 1 }
+          Stop-Process -Id $app.Id -Force
       - if: failure()
         run: bash ../.github/report.sh
       - uses: actions/upload-artifact@v4
@@ -121,6 +134,26 @@ jobs:
           [ "$code" = 124 ] || { echo "zango closed on start, exit code $code" >> "$GITHUB_WORKSPACE/build.log"; exit 1; }
           cp linux/zango.desktop linux/zango.png "$dir/"
           mkdir -p out && tar -C "$dir" -czf out/ZanGo-linux-${{ matrix.arch }}.tar.gz .
+      - name: Make the installable package, install it and start it
+        run: |
+          dir=build/linux/${{ matrix.arch }}/release/bundle
+          version=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)
+          arch=$([ "${{ matrix.arch }}" = x64 ] && echo amd64 || echo arm64)
+          deb="$RUNNER_TEMP/deb"
+          mkdir -p "$deb/DEBIAN" "$deb/opt/zango" "$deb/usr/bin" "$deb/usr/share/applications" "$deb/usr/share/pixmaps"
+          cp -r "$dir/." "$deb/opt/zango/"
+          rm "$deb/opt/zango/zango.desktop" "$deb/opt/zango/zango.png"
+          ln -s /opt/zango/zango "$deb/usr/bin/zango"
+          cp linux/zango.desktop "$deb/usr/share/applications/"
+          cp linux/zango.png "$deb/usr/share/pixmaps/"
+          printf '%s\n' "Package: zango" "Version: $version" "Architecture: $arch" \
+            "Maintainer: ZAN Tech" "Depends: libgtk-3-0, libstdc++6" \
+            "Section: education" "Priority: optional" "Description: ZanGo robot controller by ZAN Tech" > "$deb/DEBIAN/control"
+          dpkg-deb --root-owner-group --build "$deb" out/ZanGo-linux-${{ matrix.arch }}.deb
+          sudo apt-get install -y -q "./out/ZanGo-linux-${{ matrix.arch }}.deb" 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          code=0
+          xvfb-run -a timeout 15 zango >> "$GITHUB_WORKSPACE/build.log" 2>&1 || code=$?
+          [ "$code" = 124 ] || { echo "installed zango closed on start, exit code $code" >> "$GITHUB_WORKSPACE/build.log"; exit 1; }
       - if: failure()
         run: bash ../.github/report.sh
       - uses: actions/upload-artifact@v4
@@ -148,6 +181,9 @@ jobs:
           kill -0 $pid
           kill $pid
           mkdir -p out && ditto -c -k --keepParent "$app" out/ZanGo-macos-universal.zip
+          # The usual Mac installer: open it and drag ZanGo onto Applications.
+          mkdir dmg && ditto "$app" dmg/ZanGo.app && ln -s /Applications dmg/Applications
+          hdiutil create -volname ZanGo -srcfolder dmg -ov -format UDZO out/ZanGo-macos-universal.dmg
       - if: failure()
         run: bash ../.github/report.sh
       - uses: actions/upload-artifact@v4

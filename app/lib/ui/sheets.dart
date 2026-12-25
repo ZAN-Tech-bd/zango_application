@@ -12,7 +12,7 @@ import '../link/link.dart';
 import '../model.dart';
 import 'widgets.dart';
 
-Future<void> _sheet(BuildContext context, String title, Widget body) => showModalBottomSheet<void>(
+Future<void> showSheet(BuildContext context, String title, Widget body) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -44,7 +44,7 @@ Widget _row(IconData icon, String title, String? sub, VoidCallback? onTap) => Ca
 
 // ================= connect =================
 Future<void> showConnect(BuildContext context, AppModel model) =>
-    _sheet(context, model.connected ? 'Connected' : 'Connect', _Connect(model: model));
+    showSheet(context, model.connected ? 'Connected' : 'Connect', _Connect(model: model));
 
 enum _Step { choose, bluetooth, wifi, ports, tribot }
 
@@ -305,9 +305,9 @@ class _ConnectState extends State<_Connect> {
 
 // ================= settings for one section =================
 Future<void> showSettings(BuildContext context, AppModel model, String group) {
-  const titles = {'car': 'RC Car Settings', 'dog': 'Robo Dog Settings', 'voice': 'Smart Home Settings'};
+  const titles = {'car': 'RC Car Settings', 'dog': 'Robo Dog Settings', 'lfr': 'Line Follower Settings', 'voice': 'Smart Home Settings'};
   var version = 0;
-  return _sheet(
+  return showSheet(
     context,
     titles[group]!,
     StatefulBuilder(
@@ -344,7 +344,7 @@ Future<void> showSettings(BuildContext context, AppModel model, String group) {
 // ================= custom dog move =================
 Future<void> showAddMove(BuildContext context, AppModel model) {
   var name = '', data = '';
-  return _sheet(
+  return showSheet(
     context,
     'Add your own move',
     StatefulBuilder(

@@ -8,6 +8,9 @@
 
 Set the pins at the top of the sketch before uploading. Both sketches compile; neither has been run on a robot yet.
 
+## Already have your own line follower code?
+Keep it and paste [`app/assets/zango_lfr_code.ino`](../app/assets/zango_lfr_code.ino) at the top (the app shows the same code under **LFR → Code for my robot**). Add `zangoBegin()` to `setup()`, `zangoUpdate()` to `loop()`, and drive with `Kp`, `Ki`, `Kd`, `baseSpeed` and `spinSpeed`.
+
 ## Tuning
 1. Lift the wheels, connect, and check that the sensor bars move when a sensor passes over the line.
 2. Set Ki to 0, then raise Kp until the robot follows but starts to wiggle.

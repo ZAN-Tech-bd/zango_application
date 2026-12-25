@@ -48,7 +48,8 @@ class Panel extends StatelessWidget {
 class TileButton extends StatelessWidget {
   const TileButton({
     super.key,
-    required this.icon,
+    this.icon,
+    this.picture,
     required this.label,
     this.onTap,
     this.onHold,
@@ -57,7 +58,10 @@ class TileButton extends StatelessWidget {
     this.showLabel = true,
     this.badge,
   });
-  final IconData icon;
+  final IconData? icon;
+
+  /// Name of a colour picture in assets/art, used instead of [icon].
+  final String? picture;
   final String label;
   final VoidCallback? onTap;
   final ValueChanged<bool>? onHold;
@@ -85,7 +89,10 @@ class TileButton extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, size: height > 70 ? 32 : 22, color: height > 70 ? cobalt : navy),
+                  if (picture != null)
+                    art(picture!, height > 70 ? 46 : (showLabel ? 28 : 32))
+                  else
+                    Icon(icon, size: height > 70 ? 32 : 22, color: height > 70 ? cobalt : navy),
                   if (showLabel)
                     Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: height > 70 ? 15 : 11)),
                 ]),
@@ -136,10 +143,13 @@ class Segmented extends StatelessWidget {
                     color: selected == o.key ? (dark ? navy : Colors.white) : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text(o.value,
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: selected == o.key ? (dark ? Colors.white : navy) : muted)),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(o.value,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: selected == o.key ? (dark ? Colors.white : navy) : muted)),
+                  ),
                 ),
               ),
             ),
@@ -149,13 +159,11 @@ class Segmented extends StatelessWidget {
 
 /// Game-style stick. Drag from the middle, let go to stop.
 class Joystick extends StatefulWidget {
-  const Joystick({super.key, required this.size, required this.ways, required this.direction, required this.onChanged, this.axis, this.onPower, this.label = 'Joystick'});
+  const Joystick({super.key, required this.size, required this.ways, required this.direction, required this.onChanged, this.axis, this.label = 'Joystick'});
 
   /// Lock the stick to one axis; null moves freely.
   final Axis? axis;
 
-  /// Also report how far the stick is pushed (0..1), in steps of 10%.
-  final void Function(String direction, double power)? onPower;
   final String label;
   final double size;
   final int ways;
@@ -172,7 +180,6 @@ class _JoystickState extends State<Joystick> {
   Offset? _drag;
   int? _pointer;
   String _last = 's';
-  int _step = 0;
 
   static const _vectors = {
     's': Offset.zero, 'f': Offset(0, -1), 'b': Offset(0, 1), 'l': Offset(-1, 0), 'r': Offset(1, 0),
@@ -188,16 +195,10 @@ class _JoystickState extends State<Joystick> {
     if (offset.distance > max) offset = offset / offset.distance * max;
     final d = directionFor(offset.dx / max, offset.dy / max, widget.ways, previous: _last);
     setState(() => _drag = offset);
-    // 0 at the edge of the dead zone, 1 when pushed all the way.
-    final power = d == 's' ? 0.0 : ((offset.distance / max - .31) / .69).clamp(0.0, 1.0);
-    final step = (power * 10).ceil();
-    final turned = d != _last;
-    if (turned) HapticFeedback.selectionClick();
-    if (turned || (widget.onPower != null && step != _step)) {
+    if (d != _last) {
+      HapticFeedback.selectionClick();
       _last = d;
-      _step = step;
       widget.onChanged(d);
-      widget.onPower?.call(d, power);
     }
   }
 
@@ -207,9 +208,7 @@ class _JoystickState extends State<Joystick> {
     setState(() => _drag = null);
     if (_last != 's') {
       _last = 's';
-      _step = 0;
       widget.onChanged('s');
-      widget.onPower?.call('s', 0);
     }
   }
 
@@ -277,11 +276,8 @@ class _JoystickState extends State<Joystick> {
   void dispose() {
     // Leaving the screen while holding the stick must still stop the robot.
     if (_last != 's') {
-      final stop = widget.onChanged, power = widget.onPower;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        stop('s');
-        power?.call('s', 0);
-      });
+      final stop = widget.onChanged;
+      WidgetsBinding.instance.addPostFrameCallback((_) => stop('s'));
     }
     super.dispose();
   }
